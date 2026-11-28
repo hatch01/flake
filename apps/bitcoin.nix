@@ -28,6 +28,11 @@ in
         default = 8332;
         description = "The port of the RPC";
       };
+      maxConnections = mkOption {
+        type = types.int;
+        default = 20;
+        description = "Maximum number of peer connections";
+      };
     };
   };
 
@@ -102,6 +107,7 @@ in
           ''
             rpcbind=${config.headscale.hostIP}
             rpcallowip=${subnet}
+            maxconnections=${toString config.bitcoin.server.maxConnections}
           '';
       };
 
