@@ -30,6 +30,9 @@ in
         zed-editor
         kdePackages.kate
         gemini-cli
+        antigravity-hub
+        antigravity-cli
+        antigravity-ide
         opencode
       ]
       ++ optionals config.jetbrains.enable [
