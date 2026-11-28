@@ -48,7 +48,7 @@ in
   multimedia.editing.enable = mkDefault true;
   multimedia.audio.enable = mkDefault true;
   thunderbird.enable = mkDefault true;
-  ollama.enable = mkDefault true;
+  # ollama.enable = mkDefault true;
 
   gaming.enable = mkDefault true;
   # remotePlay.enable = false # enabled by default if gaming.enable is true
