@@ -275,8 +275,11 @@ in
 
       hma.programs.zellij = {
         enable = true;
-        enableZshIntegration = false;
-        enableBashIntegration = false;
+        # Sur desktop (Plasma), on évite l'auto-start global (qui se déclenche dans
+        # VS Code) car `zellij terminal` lance déjà Zellij nativement.
+        # Sur les serveurs, on garde l'auto-start actif.
+        enableZshIntegration = lib.mkDefault (!config.plasma.enable);
+        enableBashIntegration = lib.mkDefault (!config.plasma.enable);
         exitShellOnExit = true;
         settings = {
           show_startup_tips = false;
@@ -322,6 +325,12 @@ in
       environment.pathsToLink = [ "/share/zsh" ];
 
       hma.programs.zsh.enable = true; # only needed to allow home manager to autostart zellij
+      hma.programs.zsh.initContent = mkIf config.plasma.enable ''
+        if [[ -n "$SSH_CONNECTION" && -t 0 && "$TERM" != "dumb" && -z "$ZELLIJ" ]]; then
+          export ZELLIJ_AUTO_EXIT=true
+          eval "$(${getExe pkgs.zellij} setup --generate-auto-start zsh)"
+        fi
+      '';
       hma.programs.bash.enable = true; # only needed to allow home manager to autostart zellij
     })
     (mkIf config.zshConfig.enableFull {
