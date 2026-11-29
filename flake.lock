@@ -508,11 +508,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795637381,
-        "narHash": "sha256-YtKafAyjvBiVcsuIAoneaAohQe7mY7fSHauY/sUPu/U=",
-        "rev": "bace237037fdae051233d2fe779e2ce0d07b0e2b",
+        "lastModified": 1795952594,
+        "narHash": "sha256-1/3MsRW7Cne6uk2Q/GrRqm4l+xN9K/0OwN0ZdxImqdY=",
+        "rev": "69def8ea5fbd3ec740dcdfd64272bf43cf12aa2d",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixos-pikvm/archive/bace237037fdae051233d2fe779e2ce0d07b0e2b.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixos-pikvm/archive/69def8ea5fbd3ec740dcdfd64272bf43cf12aa2d.tar.gz"
       },
       "original": {
         "type": "tarball",
