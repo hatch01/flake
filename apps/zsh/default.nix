@@ -275,12 +275,27 @@ in
 
       hma.programs.zellij = {
         enable = true;
-        enableZshIntegration = true;
-        enableBashIntegration = true;
+        enableZshIntegration = false;
+        enableBashIntegration = false;
         exitShellOnExit = true;
         settings = {
           show_startup_tips = false;
-          theme = "catppuccin-mocha";
+          theme_dark = "catppuccin-mocha";
+          theme_light = "catppuccin-latte";
+          nested_session_handling = "descend";
+          ui.pane_frames.rounded_corners = true;
+          word_separators = "[]{}<>():@";
+          scroll_buffer_size = 0;
+          terminal = {
+            font = "Hack Nerd Font Mono";
+            font_weight = 200;
+            cursor_style = "bar";
+            cursor_blink = false;
+            opacity = 0.8;
+            blur = true;
+            paste_keys = "Ctrl v";
+            copy_keys = "Ctrl c";
+          };
         };
       };
 

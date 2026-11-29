@@ -58,6 +58,8 @@ in
         configFile.kdeglobals.KDE.AutomaticLookAndFeel = true;
         configFile.kdeglobals.KDE.DefaultDarkLookAndFeel = "Catppuccin-Mocha-Blue";
         configFile.kdeglobals.KDE.DefaultLightLookAndFeel = "Catppuccin-Latte-Blue";
+        configFile.kdeglobals.General.TerminalApplication = "zellij terminal";
+        configFile.kdeglobals.General.TerminalService = "dev.zellij.Zellij.desktop";
 
         fonts = {
           general = {
@@ -109,7 +111,8 @@ in
           };
           "yakuake"."toggle-window-state" = "Meta+Return";
           # "services/com.mitchellh.ghostty.desktop"."open" = "Ctrl+Alt+T";
-          "services/org.kde.konsole.desktop"."_launch" = "Ctrl+Alt+T";
+          # "services/org.kde.konsole.desktop"."_launch" = "Ctrl+Alt+T";
+          "services/dev.zellij.Zellij.desktop"."_launch" = "Ctrl+Alt+T";
         };
         configFile = {
           "kcminputrc"."Libinput.1739.52861.SYNA32B9:00 06CB:CE7D Touchpad"."NaturalScroll".value = true;
