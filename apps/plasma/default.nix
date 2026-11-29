@@ -111,8 +111,15 @@ in
           };
           "yakuake"."toggle-window-state" = "Meta+Return";
           # "services/com.mitchellh.ghostty.desktop"."open" = "Ctrl+Alt+T";
-          # "services/org.kde.konsole.desktop"."_launch" = "Ctrl+Alt+T";
-          "services/dev.zellij.Zellij.desktop"."_launch" = "Ctrl+Alt+T";
+          "services/org.kde.konsole.desktop"."_launch" = [ ];
+          "services/org.kde.kwi.desktop"."_launch" = [ ];
+          "services/dev.zellij.Zellij.desktop"."_launch" = [ ];
+          "services/dev.zellij.Zellij.desktop"."new-window" = [ ];
+        };
+        hotkeys.commands."launch-zellij" = {
+          name = "Launch Zellij Terminal";
+          key = "Ctrl+Alt+T";
+          command = "zellij terminal";
         };
         configFile = {
           "kcminputrc"."Libinput.1739.52861.SYNA32B9:00 06CB:CE7D Touchpad"."NaturalScroll".value = true;
