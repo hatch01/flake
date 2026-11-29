@@ -192,6 +192,41 @@ in
               ../patches/hydrascale-hosts-bare-names.patch
             ];
           });
+          # Follow system light/dark theme in `zellij terminal` via XDG Desktop Portal
+          # (upstream PR #5921) and support background blur on Wayland (upstream PR #6027).
+          zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (
+            finalAttrs: old:
+            let
+              extraPatches = lib.optionals (old.version == "0.46.0") [
+                (prev.fetchpatch {
+                  url = "https://github.com/zellij-org/zellij/pull/5921.patch";
+                  hash = "sha256-7QN2jD3giSm083n0ckFAvUPcqUtGNSfbG8A2a8pn/M0=";
+                })
+                (prev.fetchpatch {
+                  url = "https://github.com/zellij-org/zellij/pull/6027.patch";
+                  hash = "sha256-qUp0YW++YFRt7L/lprXUSMWtXL90/qoQDLOGpQUzDh4=";
+                })
+              ];
+            in
+            {
+              patchFlags = (old.patchFlags or [ "-p1" ]) ++ [ "-F3" ];
+              patches = (old.patches or [ ]) ++ extraPatches;
+              cargoDeps =
+                if extraPatches != [ ] then
+                  final.rustPlatform.fetchCargoVendor {
+                    inherit (finalAttrs)
+                      pname
+                      version
+                      src
+                      patches
+                      patchFlags
+                      ;
+                    hash = "sha256-oIO2I30d6dxKRwI8faYf+Nu/xTJaudVdV71TE05zB/U=";
+                  }
+                else
+                  old.cargoDeps;
+            }
+          );
         })
       ];
     };
