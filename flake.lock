@@ -438,11 +438,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1795848744,
-        "narHash": "sha256-LytJK7KAj/H+Kz95Uw3cn/mrG09yfHgW/OyKDtacxYs=",
-        "rev": "7d509570a07c6434c26ff51f3a10d1401f79f148",
+        "lastModified": 1795894248,
+        "narHash": "sha256-/q5NvAwjHiqbm3E4nIR4OAk3BxIeH4+K2k3elUN0TqU=",
+        "rev": "6081e3208a7ccf31a926a8ba8d3e0c7c83332c55",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/7d509570a07c6434c26ff51f3a10d1401f79f148.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/6081e3208a7ccf31a926a8ba8d3e0c7c83332c55.tar.gz"
       },
       "original": {
         "type": "tarball",
