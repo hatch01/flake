@@ -285,7 +285,7 @@ in
           nested_session_handling = "descend";
           ui.pane_frames.rounded_corners = true;
           word_separators = "[]{}<>():@";
-          scroll_buffer_size = 0;
+          scroll_buffer_size = 1073741823; #maximum of u32
           terminal = {
             font = "Hack Nerd Font Mono";
             font_weight = 200;
