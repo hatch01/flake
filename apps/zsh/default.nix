@@ -292,6 +292,7 @@ in
           terminal = {
             font = "Hack Nerd Font Mono";
             font_weight = 200;
+            font_size = 10;
             cursor_style = "bar";
             cursor_blink = false;
             opacity = 0.8;
