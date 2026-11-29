@@ -141,7 +141,13 @@ Arguments:
       # Vérifier si zellij est présent avec la bonne version et ses wrappers
       if ! ssh "${ssh_opts[@]}" "$server" "test -x '$remote_bin' && [ \"\$('$remote_bin' --version 2>/dev/null)\" = '$local_ver' ] && test -x '$remote_sh' && test -f '$remote_cfg'" 2>/dev/null; then
         echo "📤 Synchronisation de Zellij ($local_ver) vers $server:$remote_dir..."
-        cat "$local_bin" | ssh "${ssh_opts[@]}" "$server" "cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'"
+        cat "$local_bin" | ssh "${ssh_opts[@]}" "$server" "
+          if [ -w '$remote_dir' ]; then
+            cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
+          else
+            sudo su - www -c \"cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \042%s\042\n' '$remote_sh' > '$remote_cfg'\"
+          fi
+        "
       fi
 
       # Lancement de Zellij avec rattachement de session (et nettoyage du dossier à la déconnexion)
