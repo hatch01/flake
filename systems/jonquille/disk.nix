@@ -160,7 +160,7 @@
             compression = "zstd";
             mountpoint = "none";
           };
-          postCreateHook = "zfs allow -u guillaume compression,create,destroy,hold,mount,mountpoint,receive,release,rollback,snapshot,userprop,bookmark zbackup";
+          postCreateHook = "zfs allow -u guillaume change-key,compression,create,hold,mount,receive,release,send,userprop zbackup";
         };
       };
     };

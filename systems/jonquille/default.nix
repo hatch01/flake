@@ -76,6 +76,24 @@
   boot.zfs.forceImportRoot = false;
   boot.zfs.extraPools = [ "zbackup" ];
   networking.hostId = "0ff40c1c";
+  # raw-received datasets have keylocation=prompt
+  boot.zfs.requestEncryptionCredentials = false;
+
+  # prune lithium backups here, the source can't destroy snapshots
+  services.sanoid = {
+    enable = true;
+    templates.lithium = {
+      autosnap = false;
+      autoprune = true;
+      hourly = 48;
+      daily = 15;
+      monthly = 3;
+    };
+    datasets."zbackup/lithium" = {
+      useTemplate = [ "lithium" ];
+      recursive = true;
+    };
+  };
   services.zfs.autoScrub = {
     enable = true;
     interval = "monthly";
@@ -198,10 +216,10 @@
       home = "/var/empty";
       createHome = false;
       openssh.authorizedKeys.keys = [
-        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCt8P+j17S6BHXZSWODBf9dOXuuj5bIdAaMyiyPv4YeU3SXlKpjczZIu4Rw15CUigDEGI8becAFfTRWrqF+/eoh//YId0uwrPDsThjNFbIFQdEp9C9FrM1tX8iB1sd37opPi/hu+WhDwS629tcmPvrzJ63VrXk0XEclS1U4f4Hu5k3kR98SYA/qm0cXf1Ioa85znPrQN6qWjQAzVyVRP2G4sK1koGM29a35t852L1zfoRojpJmW89maMekLMQrXjy9ZxThvW5rDpWDQljat6Bwq5DEEPTL+/8hwajRPiuRrNsFrS7xkCjKFkzxSHWkBjokTlpZUf9a0kAo5KTNiRwRUubTmO1x0602dUhPB0ZsbTOo+KHm8yFfSE0FtVefi4tfA3VBdnh9I7ooM3wIIPCYR9Pf7tQMHBaNQsTya+CqVCJeNeteVrPY/VdcckWg0QV+NLMyc2mEFooExD98VOsH6hUR4bQxi7GXJ0FARvWvhcNnSd80k7T/EPpDLJS+EGKE= flashonfire@helium"
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG6q8NKTh/QU83T2LB27iXjnQJLT8XCucKq0LCcGOScD flashonfire@helium"
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAlaMjFhp2adUJa89ylHV+rDLj9xBfhTAF7q+QClqj83 flashonfire@beryllium"
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBkO8NzZ2DfcwXbrddXhw3gSVZkZcxsFymqNJk6BPSDF root@beryllium"
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbUVbi9Az9GnBZ5DkSFG418j7o2/iB6Pw6VOGIKrnps flashonfire@bore"
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIISrW+LRif7z6LfaCM/2hFZloHeCk63Cr+xl2D+iwbnw syncoid@lithium"
       ];
     };
   };
@@ -217,36 +235,27 @@
     };
     extraConfig =
       let
-        zfsBackupWrapper = pkgs.writeShellScript "zfs-backup-wrapper" ''
-          set -euo pipefail
+        zfs = config.boot.zfs.package;
+        # only the commands syncoid needs, never runs a shell; zfs allow limits what they can do
+        zfsBackupWrapper = pkgs.writers.writePython3 "zfs-backup-wrapper" { flakeIgnore = [ "E501" ]; } ''
+          import os
+          import shlex
+          import sys
 
-          if [ -z "''${SSH_ORIGINAL_COMMAND:-}" ]; then
-            echo "Access denied: Interactive login not permitted." >&2
-            exit 1
-          fi
+          BIN = {"zfs": "${zfs}/bin/zfs", "zpool": "${zfs}/bin/zpool", "ps": "${pkgs.procps}/bin/ps", "echo": "${pkgs.coreutils}/bin/echo"}
+          ALLOWED = {("zfs", c) for c in ("receive", "recv", "send", "list", "get", "hold", "release")} | {("zpool", "get")}
+          REDIRECT = {"2>&1": 1, "2>/dev/null": os.open(os.devnull, os.O_WRONLY)}
 
-          read -r -a args <<< "$SSH_ORIGINAL_COMMAND"
-          if [ "''${#args[@]}" -eq 0 ]; then
-            echo "Access denied: Interactive login not permitted." >&2
-            exit 1
-          fi
+          args = shlex.split(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
+          # syncoid appends redirections meant for a shell
+          if args and args[-1] in REDIRECT:
+              os.dup2(REDIRECT[args.pop()], 2)
 
-          if [ "''${args[0]}" = "zfs" ]; then
-            case "''${args[1]:-}" in
-              receive|recv|list|get|rollback|snapshot|destroy|hold|release)
-                exec ${pkgs.zfs}/bin/zfs "''${args[@]:1}"
-                ;;
-              *)
-                echo "Access denied: ZFS subcommand not permitted: ''${args[1]:-}" >&2
-                exit 1
-                ;;
-            esac
-          elif [ "''${args[0]}" = "ps" ]; then
-            exec ${pkgs.procps}/bin/ps "''${args[@]:1}"
-          else
-            echo "Access denied: Only zfs backup commands are permitted." >&2
-            exit 1
-          fi
+          if args[:1] == ["exit"]:  # syncoid opens its shared connection with it
+              sys.exit(0)
+          if args[:1] in (["ps"], ["echo"]) or tuple(args[:2]) in ALLOWED:
+              os.execv(BIN[args[0]], args)
+          sys.exit(f"Access denied: {shlex.join(args)}")
         '';
       in
       ''
@@ -257,6 +266,7 @@
             AllowTCPForwarding no
             X11Forwarding no
             AllowAgentForwarding no
+            AllowStreamLocalForwarding no
       '';
   };
 
