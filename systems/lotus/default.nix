@@ -24,6 +24,10 @@
   ghostwriter.enable = true;
   atop.enable = false;
   hma.programs.ssh.enable = lib.mkForce false;
+  hma.programs.zellij = {
+    enableZshIntegration = false;
+    enableBashIntegration = false;
+  };
 
   # dev params
   dev.enable = true;
