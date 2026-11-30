@@ -72,5 +72,17 @@ in
     programs.zsh.shellAliases = with pkgs; {
       pdtop = "DOCKER_HOST=unix:///run/podman/podman.sock ${lib.getExe dtop}";
     };
+
+    networking.firewall = mkIf config.container.podman.enable {
+      trustedInterfaces = [
+        (if config.networking.nftables.enable then "podman*" else "podman+")
+      ];
+      checkReversePath = mkDefault "loose";
+    };
+
+    boot.kernel.sysctl = mkIf config.container.podman.enable {
+      "net.ipv4.conf.all.route_localnet" = mkDefault 1;
+      "net.ipv4.conf.default.route_localnet" = mkDefault 1;
+    };
   };
 }
