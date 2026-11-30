@@ -242,7 +242,7 @@
           import shlex
           import sys
 
-          BIN = {"zfs": "${zfs}/bin/zfs", "zpool": "${zfs}/bin/zpool", "ps": "${pkgs.procps}/bin/ps", "echo": "${pkgs.coreutils}/bin/echo"}
+          BIN = {"zfs": "${lib.getExe zfs}", "zpool": "${lib.getExe' zfs "zpool"}", "ps": "${lib.getExe' pkgs.procps "ps"}", "echo": "${lib.getExe' pkgs.coreutils "echo"}"}
           ALLOWED = {("zfs", c) for c in ("receive", "recv", "send", "list", "get", "hold", "release")} | {("zpool", "get")}
           REDIRECT = {"2>&1": 1, "2>/dev/null": os.open(os.devnull, os.O_WRONLY)}
 
