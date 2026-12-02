@@ -151,7 +151,10 @@
   # Enable touchpad support (enabled default in most desktopManager).
   # services.xserver.libinput.enable = true;
   virtualisation = {
-    waydroid.enable = false;
+    waydroid = {
+      enable = true;
+      package = pkgs.waydroid-nftables;
+    };
   };
 
   environment.systemPackages = with pkgs; [
