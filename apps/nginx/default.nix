@@ -458,7 +458,11 @@ in
 
         (mkVhost "authelia" { cache = true; })
 
-        (mkVhost "librespeed" { authelia = true; })
+        (mkVhost "librespeed" {
+          authelia = true;
+          locations."= /backend/empty.php".proxyPass =
+            "http://127.0.0.1:${toString config.librespeed.port}/backend/empty.php";
+        })
 
         (mkVhost "apolline" { authelia = true; })
 

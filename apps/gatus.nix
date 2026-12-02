@@ -124,7 +124,7 @@ in
 
                 (mkGatusCheck {
                   name = "speedtest";
-                  url = "https://${config.librespeed.domain}/";
+                  url = "https://${config.librespeed.domain}/backend/empty.php";
                 })
                 (mkGatusCheck {
                   name = "matrix synapse health";

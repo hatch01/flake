@@ -50,5 +50,19 @@ in
         ];
       };
     };
+
+    # sslh transparent mode drops 127.0.0.0/8 packets leaving non-lo interfaces
+    # in mangle POSTROUTING (priority -150). That runs before netavark's srcnat
+    # POSTROUTING (priority +100) can masquerade localhost-bound podman port
+    # mappings (marked 0x2000), causing connections to 127.0.0.1:<port> to time out.
+    systemd.services.sslh = mkIf config.virtualisation.podman.enable {
+      preStart = lib.mkAfter ''
+        while iptables -w -t mangle -D POSTROUTING -o podman+ -s 127.0.0.0/8 -m connmark --mark 0x2000/0x2000 -j ACCEPT 2>/dev/null; do :; done
+        iptables -w -t mangle -I POSTROUTING 1 -o podman+ -s 127.0.0.0/8 -m connmark --mark 0x2000/0x2000 -j ACCEPT
+      '';
+      postStop = lib.mkAfter ''
+        while iptables -w -t mangle -D POSTROUTING -o podman+ -s 127.0.0.0/8 -m connmark --mark 0x2000/0x2000 -j ACCEPT 2>/dev/null; do :; done
+      '';
+    };
   };
 }
