@@ -148,6 +148,12 @@
     pulse.enable = true;
   };
 
+  # Ardour's JACK backend (libjack_audiobackend.so) has a RUNPATH pointing to
+  # libjack2, so it only uses PipeWire's JACK implementation when the latter
+  # comes first in LD_LIBRARY_PATH. `services.pipewire.jack.enable` used to do
+  # exactly this, but is deprecated upstream; set the variable ourselves.
+  environment.sessionVariables.LD_LIBRARY_PATH = [ "${pkgs.pipewire.jack}/lib" ];
+
   # Enable touchpad support (enabled default in most desktopManager).
   # services.xserver.libinput.enable = true;
   virtualisation = {
