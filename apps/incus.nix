@@ -83,12 +83,17 @@ in
       '';
     };
 
+    systemd.services.incus-preseed.preStart = ''
+      if ! ${config.virtualisation.incus.package}/bin/incus storage show default >/dev/null 2>&1; then
+        mkdir -p /storage/incus
+        ${config.virtualisation.incus.package}/bin/incus storage create default dir source=/storage/incus
+      fi
+    '';
+
     virtualisation.incus = {
       enable = true;
       package = pkgs.incus;
-      ui = {
-        enable = true;
-      };
+      ui.enable = true;
       preseed = {
         config = {
           "core.https_address" = "127.0.0.1:${toString config.incus.port}";
@@ -98,6 +103,8 @@ in
         };
         networks = [
           {
+            name = "incusbr0";
+            project = "default";
             config = {
               "ipv4.address" = "10.20.0.1/24";
               "ipv4.nat" = "true";
@@ -109,35 +116,21 @@ in
               "ipv6.dhcp" = "true";
               "dns.mode" = "managed";
               "dns.domain" = "incus";
-              # Set upstream DNS servers for VMs/containers
-              # "dns.zone.forward" = "true";
-              # "dns.zone.reverse.ipv4" = "true";
-              # "dns.zone.reverse.ipv6" = "true";
-              # Use Cloudflare DNS as upstream
-              # "ipv4.dns" = "9.9.9.9,149.112.112.112";
-              # "ipv6.dns" = "2620:fe::fe,2620:fe::9";
             };
-            description = "";
-            name = "incusbr0";
-            type = "";
-            project = "default";
           }
         ];
         storage_pools = [
           {
-            config = {
-              source = "/storage/incus";
-            };
-            description = "";
+            # Omit `config.source` here: Incus rejects re-applying `source` on
+            # subsequent `incus-preseed` runs ("Config key \"source\" is cluster member specific").
             name = "default";
             driver = "dir";
           }
         ];
-        storage_volumes = [ ];
         profiles = [
           {
-            config = { };
-            description = "";
+            name = "default";
+            project = "default";
             devices = {
               eth0 = {
                 name = "eth0";
@@ -150,12 +143,8 @@ in
                 type = "disk";
               };
             };
-            name = "default";
-            project = "default";
           }
         ];
-        projects = [ ];
-        cluster = null;
       };
     };
   };
