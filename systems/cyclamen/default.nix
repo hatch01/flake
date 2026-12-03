@@ -1,6 +1,7 @@
 {
   base_domain_name,
   lib,
+  pkgs,
   ...
 }:
 
@@ -16,6 +17,21 @@
       host_access = true;
     }
   ];
+
+  # Enable IPv6 forwarding & loose reverse path filtering for Tailscale exit node
+  # (hydrascale's NixOS module already sets net.ipv4.ip_forward = 1)
+  boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = lib.mkDefault 1;
+  networking.firewall.checkReversePath = lib.mkDefault "loose";
+
+  # Linux netns do not inherit sysctl from the host; enable IPv6 forwarding inside ns-onyx
+  systemd.services.hydrascale.postStart = ''
+    for _ in $(seq 1 30); do
+      if ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe' pkgs.procps "sysctl"} -w net.ipv6.conf.all.forwarding=1 >/dev/null 2>&1; then
+        break
+      fi
+      sleep 1
+    done
+  '';
 
   beszel.hub.enable = true;
   nginx.enable = true;
