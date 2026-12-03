@@ -143,9 +143,9 @@ Arguments:
         echo "📤 Synchronisation de Zellij ($local_ver) vers $server:$remote_dir..."
         cat "$local_bin" | ssh "${ssh_opts[@]}" "$server" "
           if [ -w '$remote_dir' ]; then
-            cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
+            rm -f '$remote_bin' 2>/dev/null; cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
           else
-            sudo su - www -c \"cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \042%s\042\n' '$remote_sh' > '$remote_cfg'\"
+            sudo su - www -c \"rm -f '$remote_bin' 2>/dev/null; cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \042%s\042\n' '$remote_sh' > '$remote_cfg'\"
           fi
         "
       fi
