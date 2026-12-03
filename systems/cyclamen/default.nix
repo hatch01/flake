@@ -24,9 +24,14 @@
   networking.firewall.checkReversePath = lib.mkDefault "loose";
 
   # Linux netns do not inherit sysctl from the host; enable IPv6 forwarding inside ns-onyx
+  # and disable accept-dns so cyclamen doesn't loop on itself when serving exit-node DNS
+  # (hydrascale runs `tailscale up --accept-dns=true` on every start).
   systemd.services.hydrascale.postStart = ''
     for _ in $(seq 1 30); do
-      if ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe' pkgs.procps "sysctl"} -w net.ipv6.conf.all.forwarding=1 >/dev/null 2>&1; then
+      if ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe' pkgs.procps "sysctl"} -w net.ipv6.conf.all.forwarding=1 >/dev/null 2>&1 \
+        && ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe pkgs.tailscale} --socket=/var/lib/hydrascale/state/onyx/tailscaled.sock status >/dev/null 2>&1; then
+        sleep 5
+        ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe pkgs.tailscale} --socket=/var/lib/hydrascale/state/onyx/tailscaled.sock set --accept-dns=false --advertise-exit-node >/dev/null 2>&1
         break
       fi
       sleep 1
