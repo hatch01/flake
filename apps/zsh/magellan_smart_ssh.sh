@@ -145,21 +145,28 @@ Arguments:
           if [ -w '$remote_dir' ]; then
             rm -f '$remote_bin' 2>/dev/null; cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
           else
-            sudo su - www -c \"rm -f '$remote_bin' 2>/dev/null; cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \042%s\042\n' '$remote_sh' > '$remote_cfg'\"
+            cat > '/tmp/.zellij-bin-$$' && chmod 755 '/tmp/.zellij-bin-$$'
+            sudo su - www << 'SU_EOF'
+rm -f '$remote_bin' 2>/dev/null
+cp '/tmp/.zellij-bin-$$' '$remote_bin' && chmod 755 '$remote_bin'
+printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh'
+printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
+SU_EOF
+            rm -f '/tmp/.zellij-bin-$$' 2>/dev/null
           fi
         "
       fi
 
       # Lancement de Zellij avec rattachement de session (et nettoyage du dossier à la déconnexion)
       if [[ $no_www -eq 1 ]]; then
-        ssh "${ssh_opts[@]}" -t "$server" "trap \"rm -rf '$remote_dir' 2>/dev/null || sudo su - www -c \\\"rm -rf '$remote_dir'\\\" 2>/dev/null\" EXIT; '$remote_bin' attach -c main || \$SHELL -l"
+        ssh "${ssh_opts[@]}" -t "$server" "trap \"rm -rf '$remote_dir' 2>/dev/null || echo 'rm -rf \\\"$remote_dir\\\"' | sudo su - www 2>/dev/null\" EXIT; '$remote_bin' attach -c main || \$SHELL -l"
       else
-        ssh "${ssh_opts[@]}" -t "$server" "trap \"rm -rf '$remote_dir' 2>/dev/null || sudo su - www -c \\\"rm -rf '$remote_dir'\\\" 2>/dev/null\" EXIT; '$remote_bin' --config '$remote_cfg' attach -c main-www || sudo su - www"
+        ssh "${ssh_opts[@]}" -t "$server" "trap \"rm -rf '$remote_dir' 2>/dev/null || echo 'rm -rf \\\"$remote_dir\\\"' | sudo su - www 2>/dev/null\" EXIT; '$remote_bin' --config '$remote_cfg' attach -c main-www || sudo su - www"
       fi
       local ret=$?
 
       # Secondary cleanup in case the remote trap failed (e.g. SIGKILL)
-      ssh "${ssh_opts[@]}" -o ConnectTimeout=1 -o BatchMode=yes "$server" "rm -rf '$remote_dir' 2>/dev/null || sudo su - www -c \"rm -rf '$remote_dir'\" 2>/dev/null" 2>/dev/null
+      ssh "${ssh_opts[@]}" -o ConnectTimeout=1 -o BatchMode=yes "$server" "rm -rf '$remote_dir' 2>/dev/null || echo 'rm -rf \"$remote_dir\"' | sudo su - www 2>/dev/null" 2>/dev/null
       return $ret
     else
       echo "⚠ Aucun répertoire exécutable trouvé (noexec). Connexion standard..." >&2
