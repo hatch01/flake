@@ -190,6 +190,7 @@ in
           hydrascale = prev.hydrascale.overrideAttrs (old: {
             patches = (old.patches or [ ]) ++ [
               ../patches/hydrascale-hosts-bare-names.patch
+              ../patches/hydrascale-publish-dst-local.patch
             ];
           });
           # Follow system light/dark theme in `zellij terminal` via XDG Desktop Portal

@@ -1,0 +1,75 @@
+From: eymeric <eymeric@onyx.ovh>
+Subject: [PATCH] namespaces: restrict published port DNAT rules to dst-type LOCAL
+
+Without `-m addrtype --dst-type LOCAL`, the PREROUTING DNAT rules on
+tailscale0 intercept exit-node traffic destined for external hosts on
+published ports (such as TCP 22, 53, 9090) and redirect it to the host.
+
+---
+ internal/namespaces/ns.go            | 3 ++-
+ internal/namespaces/publish_test.go  | 8 ++++----
+ internal/namespaces/teardown_test.go | 2 +-
+ 3 files changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/internal/namespaces/ns.go b/internal/namespaces/ns.go
+index a000000..b000000 100644
+--- a/internal/namespaces/ns.go
++++ b/internal/namespaces/ns.go
+@@ -580,7 +580,8 @@ func (m *RealManager) syncPublishedPorts(nsName string, publish []string, famili
+ // host is the destination address in the form of natFamily.host.
+ func publishedRule(p access.PublishedPort, host string) []string {
+ 	port := strconv.Itoa(p.Number)
+-	return []string{"PREROUTING", "-i", "tailscale0", "-p", p.Protocol, "-m", p.Protocol, "--dport", port,
++	return []string{"PREROUTING", "-i", "tailscale0", "-p", p.Protocol,
++		"-m", "addrtype", "--dst-type", "LOCAL", "-m", p.Protocol, "--dport", port,
+ 		"-j", "DNAT", "--to-destination", host + ":" + port}
+ }
+ 
+diff --git a/internal/namespaces/publish_test.go b/internal/namespaces/publish_test.go
+index a000000..b000000 100644
+--- a/internal/namespaces/publish_test.go
++++ b/internal/namespaces/publish_test.go
+@@ -31,8 +31,8 @@ import (
+ // tcp22v4 and tcp22v6 are the rule arguments of the published port tcp/22, as
+ // `iptables -S` prints them, after the operation letter.
+ var (
+-	tcp22v4 = []string{"PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "10.200.0.1:22"}
+-	tcp22v6 = []string{"PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "[fd5c:9a3e:7b10:1::1]:22"}
++	tcp22v4 = []string{"PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "addrtype", "--dst-type", "LOCAL", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "10.200.0.1:22"}
++	tcp22v6 = []string{"PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "addrtype", "--dst-type", "LOCAL", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "[fd5c:9a3e:7b10:1::1]:22"}
+ )
+ 
+ // withOp returns the arguments of one rule command with the operation letter op.
+@@ -78,8 +78,8 @@ func TestASyncWritesTheExactIPv4AndIPv6RuleOfOnePublishedPort(t *testing.T) {
+ 
+ 	calls := rec.Calls()
+ 	want := [][]string{
+-		{"netns", "exec", publishNS, "iptables", "-t", "nat", "-A", "PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "10.200.0.1:22"},
+-		{"netns", "exec", publishNS, "ip6tables", "-t", "nat", "-A", "PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "[fd5c:9a3e:7b10:1::1]:22"},
++		{"netns", "exec", publishNS, "iptables", "-t", "nat", "-A", "PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "addrtype", "--dst-type", "LOCAL", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "10.200.0.1:22"},
++		{"netns", "exec", publishNS, "ip6tables", "-t", "nat", "-A", "PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "addrtype", "--dst-type", "LOCAL", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", "[fd5c:9a3e:7b10:1::1]:22"},
+ 	}
+ 	for _, args := range want {
+ 		if !hasCall(calls, "ip", args...) {
+@@ -223,7 +223,7 @@ func TestTheHostAccessTeardownDeletesEachPublishedPortRule(t *testing.T) {
+ 		rec.Script(execx.Result{}, c.Name, c.Args...)
+ 	}
+ 	_, nsVeth := VethNames(publishNS)
+-	udp53 := []string{"PREROUTING", "-i", "tailscale0", "-p", "udp", "-m", "udp", "--dport", "53", "-j", "DNAT", "--to-destination", "10.200.0.1:53"}
++	udp53 := []string{"PREROUTING", "-i", "tailscale0", "-p", "udp", "-m", "addrtype", "--dst-type", "LOCAL", "-m", "udp", "--dport", "53", "-j", "DNAT", "--to-destination", "10.200.0.1:53"}
+ 	chain4 := strings.Join([]string{
+ 		"-P PREROUTING ACCEPT",
+ 		"-A PREROUTING -i " + nsVeth + " -p udp -m udp --dport 53 -j DNAT --to-destination 100.100.100.100:53",
+diff --git a/internal/namespaces/teardown_test.go b/internal/namespaces/teardown_test.go
+index a000000..b000000 100644
+--- a/internal/namespaces/teardown_test.go
++++ b/internal/namespaces/teardown_test.go
+@@ -199,7 +199,7 @@ func TestTeardownPublishedPorts(t *testing.T) {
+ 	if err != nil {
+ 		t.Fatalf("VethIPs: %v", err)
+ 	}
+-	published := []string{"PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", hostIP + ":22"}
++	published := []string{"PREROUTING", "-i", "tailscale0", "-p", "tcp", "-m", "addrtype", "--dst-type", "LOCAL", "-m", "tcp", "--dport", "22", "-j", "DNAT", "--to-destination", hostIP + ":22"}
+ 	nat := []string{"netns", "exec", nsName, "iptables", "-t", "nat"}
+ 
+ 	rec, m, _ := setupVethFixture(t, nsName, infraSubnet, index)
