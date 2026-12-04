@@ -88,11 +88,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796025957,
-        "narHash": "sha256-/2cjAC/PokDgT4lgwHCJ+/DH4ZOj1rxjC1rf76sE59w=",
-        "rev": "d4b8e0229154e00b0eb288498a09c499c0c4625e",
+        "lastModified": 1796307005,
+        "narHash": "sha256-6B2PkM2uSU+FOGmpTr8qAgB0TxSt2KTqlltShPNN2zg=",
+        "rev": "d1fba021462e8bba69ada2547640ae67d8d10a92",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/comin/archive/d4b8e0229154e00b0eb288498a09c499c0c4625e.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/comin/archive/d1fba021462e8bba69ada2547640ae67d8d10a92.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -238,11 +238,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796230872,
-        "narHash": "sha256-9a7gXi6n3D0sDrTLAxe7nPuGnORAJLEUD5RdYAnQaIs=",
-        "rev": "143473a3f5ea6e53c3b3160ea2fa1bf0d57c2440",
+        "lastModified": 1796309565,
+        "narHash": "sha256-iWVYnOfaPAyAwOsmObU2mZxdvAm70yruQ+hnThl5syw=",
+        "rev": "782454e2b534532bf0dfbd23227cd9c98a7a7f28",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/home-manager/archive/143473a3f5ea6e53c3b3160ea2fa1bf0d57c2440.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/home-manager/archive/782454e2b534532bf0dfbd23227cd9c98a7a7f28.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -438,11 +438,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1796250853,
-        "narHash": "sha256-Xgj8KimEW6Hy0l3mKsvlJdFUIN9JmITHqjz7ZzlpzT0=",
-        "rev": "acec1729c1436209014924a796e925a3af92031c",
+        "lastModified": 1796340038,
+        "narHash": "sha256-aG9C+ZY6A7Nlva8AyiKk/du3wUgG/1X5+BXMx4VvMFo=",
+        "rev": "c0ec534b50b49c7ceff4f0b395717b2b692a20d7",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/acec1729c1436209014924a796e925a3af92031c.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/c0ec534b50b49c7ceff4f0b395717b2b692a20d7.tar.gz"
       },
       "original": {
         "type": "tarball",
