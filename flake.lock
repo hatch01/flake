@@ -438,11 +438,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1796340038,
-        "narHash": "sha256-aG9C+ZY6A7Nlva8AyiKk/du3wUgG/1X5+BXMx4VvMFo=",
-        "rev": "c0ec534b50b49c7ceff4f0b395717b2b692a20d7",
+        "lastModified": 1796376507,
+        "narHash": "sha256-eojZINHlD9M/bpUAaJi888VV2lkadcky2VPGDDl+8po=",
+        "rev": "1e258b1b45bc959e010764744acfbfcea69391a9",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/c0ec534b50b49c7ceff4f0b395717b2b692a20d7.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/1e258b1b45bc959e010764744acfbfcea69391a9.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -468,10 +468,10 @@
     "nixpkgs_3": {
       "locked": {
         "lastModified": 1796087880,
-        "narHash": "sha256-m9Adaq/KrDDX1t4Id834Wxhl6cZvwaE+y/pgLY+aYAM=",
-        "rev": "20c46a546cf00d75965ad205222d3cf607c9cf92",
+        "narHash": "sha256-0nju0gFe0jPkZpQMSIGcW8vXETW1rD74h7UZqCCcI8c=",
+        "rev": "d8fdd16d52824e6875e5e8284861e196a7252295",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/20c46a546cf00d75965ad205222d3cf607c9cf92.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/d8fdd16d52824e6875e5e8284861e196a7252295.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -508,11 +508,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795952594,
-        "narHash": "sha256-1/3MsRW7Cne6uk2Q/GrRqm4l+xN9K/0OwN0ZdxImqdY=",
-        "rev": "69def8ea5fbd3ec740dcdfd64272bf43cf12aa2d",
+        "lastModified": 1796410461,
+        "narHash": "sha256-6IyGq15m5g/PHFD+VloHb9Y/fSctWoq43iH8AEqEuok=",
+        "rev": "e52ab9f52ae0f46dff47e92b7614f4bd39a63f6c",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixos-pikvm/archive/69def8ea5fbd3ec740dcdfd64272bf43cf12aa2d.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixos-pikvm/archive/e52ab9f52ae0f46dff47e92b7614f4bd39a63f6c.tar.gz"
       },
       "original": {
         "type": "tarball",
