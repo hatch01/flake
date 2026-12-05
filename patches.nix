@@ -37,5 +37,9 @@
       name = "unify mautrix bridges";
       pr = 581772;
     }
+    {
+      name = "flayr-tune";
+      pr = 597627;
+    }
   ];
 }
