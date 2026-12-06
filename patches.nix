@@ -41,5 +41,9 @@
       name = "flayr-tune";
       pr = 597627;
     }
+    {
+      name = "add formula";
+      pr = 598283;
+    }
   ];
 }
