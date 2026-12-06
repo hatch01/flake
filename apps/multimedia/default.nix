@@ -156,6 +156,7 @@ in
         gdi2m
         swh_lv2
         flayr-tune
+        formula-vst3
       ];
     })
   ];
