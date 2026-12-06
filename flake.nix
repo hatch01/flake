@@ -67,7 +67,7 @@
     };
 
     home-manager-stable = {
-      url = "https://forge.onyx.ovh/github_mirror/home-manager/archive/release-26.05.tar.gz";
+      url = "https://forge.onyx.ovh/github_mirror/home-manager/archive/release-26.11.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 

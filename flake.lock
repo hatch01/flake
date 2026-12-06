@@ -256,15 +256,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1796054176,
-        "narHash": "sha256-x/SIRUpSU0EhjeubHPUexVVUCHiPXn2sgLF+W106x8M=",
-        "rev": "8427ce843886296bcba163ed3c6ed4368a676362",
+        "lastModified": 1796531802,
+        "narHash": "sha256-+nReW9+RcOIYXKHUa+m5IqMbUGK+EZjpd1BUzhmW5b4=",
+        "rev": "5c6bfac978daf0f4a5654229381c03e61343229e",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/home-manager/archive/8427ce843886296bcba163ed3c6ed4368a676362.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/home-manager/archive/5c6bfac978daf0f4a5654229381c03e61343229e.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/github_mirror/home-manager/archive/release-26.05.tar.gz"
+        "url": "https://forge.onyx.ovh/github_mirror/home-manager/archive/release-26.11.tar.gz"
       }
     },
     "home-manager_2": {
