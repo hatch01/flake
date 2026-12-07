@@ -280,7 +280,7 @@ in
         # Sur les serveurs, on garde l'auto-start actif.
         enableZshIntegration = lib.mkDefault (!config.plasma.enable);
         enableBashIntegration = lib.mkDefault (!config.plasma.enable);
-        exitShellOnExit = true;
+        exitShellOnExit = lib.mkDefault (!config.plasma.enable);
         settings = {
           show_startup_tips = false;
           theme_dark = "catppuccin-mocha";
