@@ -17,7 +17,13 @@ in
   services.bootvine = {
     enable = mkDefault true;
     theme.name = "catppuccin-mocha";
-    kmscon.enable = true;
+  };
+
+  # kmscon on every virtual terminal, with a truecolor Nerd Font console.
+  services.kmscon = {
+    enable = true;
+    useXkbConfig = true;
+    config.font-name = "JetBrainsMono Nerd Font Mono";
   };
 
   # Official Tailscale systray (started with the graphical session).
