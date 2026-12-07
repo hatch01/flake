@@ -17,6 +17,7 @@ in
   services.bootvine = {
     enable = mkDefault true;
     theme.name = "catppuccin-mocha";
+    kmscon.enable = true;
   };
 
   # Official Tailscale systray (started with the graphical session).
