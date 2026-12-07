@@ -12,6 +12,9 @@ in
     ./wifi.nix
   ];
 
+  # Official Tailscale systray (started with the graphical session).
+  hm.services.tailscale-systray.enable = mkDefault true;
+
   # apps enabling
   plasma.enable = mkDefault true;
 
