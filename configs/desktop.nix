@@ -14,7 +14,10 @@ in
   ];
 
   # Live dependency tree of systemd jobs on the boot console.
-  services.bootvine.enable = mkDefault true;
+  services.bootvine = {
+    enable = mkDefault true;
+    theme.name = "catppuccin-mocha";
+  };
 
   # Official Tailscale systray (started with the graphical session).
   hm.services.tailscale-systray.enable = mkDefault true;
