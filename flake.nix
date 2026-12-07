@@ -124,6 +124,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    bootvine = {
+      url = "https://codeberg.org/wvhulle/bootvine/archive/main.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
+
     flake-utils = {
       url = "https://forge.onyx.ovh/github_mirror/flake-utils/archive/main.tar.gz";
       inputs.systems.follows = "systems";

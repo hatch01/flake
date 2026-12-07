@@ -10,7 +10,11 @@ in
 {
   imports = [
     ./wifi.nix
+    inputs.bootvine.nixosModules.default
   ];
+
+  # Live dependency tree of systemd jobs on the boot console.
+  services.bootvine.enable = mkDefault true;
 
   # Official Tailscale systray (started with the graphical session).
   hm.services.tailscale-systray.enable = mkDefault true;
