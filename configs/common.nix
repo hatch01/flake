@@ -363,6 +363,8 @@ in
     };
     services.tailscale = {
       enable = mkDefault true;
+      # Allow the user to run `tailscale` commands (and the systray) without root.
+      extraSetFlags = [ "--operator=${username}" ];
       package = pkgs.tailscale.overrideAttrs (oa: {
         doCheck = false;
       });
