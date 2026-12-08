@@ -153,6 +153,8 @@ let
       zmodload zsh/zprof
     fi
 
+    setopt EXTENDED_HISTORY
+
     source ${zsh-defer}/share/zsh-defer/zsh-defer.plugin.zsh
 
     # enable fzf
