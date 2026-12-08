@@ -70,9 +70,6 @@ in
         failregex = ^.*Unsuccessful (1FA|TOTP|Duo|U2F) authentication attempt by user .*remote_ip"?(:|=)"?<HOST>"?.*$
                     ^.*user not found.*path=/api/reset-password/identity/start remote_ip"?(:|=)"?<HOST>"?.*$
                     ^.*Sending an email to user.*path=/api/.*/start remote_ip"?(:|=)"?<HOST>"?.*$
-
-        ignoreregex = ^.*level"?(:|=)"?info.*
-                      ^.*level"?(:|=)"?warning.*
       '';
       "fail2ban/filter.d/cockpit.local".text = ''
         [Definition]
