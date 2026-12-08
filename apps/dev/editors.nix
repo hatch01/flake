@@ -34,6 +34,7 @@ in
         antigravity-cli
         antigravity-ide
         opencode
+        opencode-desktop
       ]
       ++ optionals config.jetbrains.enable [
         jetbrains.idea
