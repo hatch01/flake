@@ -522,10 +522,10 @@
     "nixpkgs_3": {
       "locked": {
         "lastModified": 1796541329,
-        "narHash": "sha256-aEI2v5uY/FR2iY7jqNQEdVm3jef+EcuKiDXPpPIPR28=",
-        "rev": "e49a5215db78e0bff479aa79abdd789a6efab2b0",
+        "narHash": "sha256-qrO0o5dryb3mDN38fIM4MvUp9dlkJ6uFaRl8uzyvT9k=",
+        "rev": "d7efaf31e1c61ed3e18f42b84971ef1027299b3d",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/e49a5215db78e0bff479aa79abdd789a6efab2b0.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/d7efaf31e1c61ed3e18f42b84971ef1027299b3d.tar.gz"
       },
       "original": {
         "type": "tarball",
