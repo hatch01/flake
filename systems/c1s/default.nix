@@ -1,0 +1,732 @@
+{ vibeosNix }:
+{ lib, pkgs, ... }:
+
+let
+  # VibeOS (GNOME 51) : module + overlay mutter, épinglés par le flake
+  # (github.com/pulpoff/vibeos, miroir forge.onyx.ovh/eymeric/vibeos-nix).
+  mobileAppLaunchers = import ./mobile-app-launchers.nix { inherit pkgs; };
+
+  # Client Vélo'v Lyon 100 % libre / sans GMS (https://forge.onyx.ovh/eymeric/openvelov)
+  openvelovSrc = builtins.fetchTarball {
+    url = "https://forge.onyx.ovh/eymeric/openvelov/archive/88c6778733d3a6251b997385776725f7e821f3c2.tar.gz";
+    sha256 = "sha256:bIUtogEdUBqil7UEmh8T+hci6SiHJpERtUHNFIPyBS0=";
+  };
+
+  openvelov = pkgs.flutter.buildFlutterApplication {
+    pname = "openvelov";
+    version = "1.0.0";
+
+    src = openvelovSrc;
+
+    postUnpack = ''
+      sourceRoot="$sourceRoot/app"
+    '';
+
+    autoPubspecLock = pkgs.runCommand "openvelov-pubspec.lock" { } ''
+      sed 's|\.\./packages/cyclocity_api|packages/cyclocity_api|g' ${openvelovSrc}/app/pubspec.lock > $out
+    '';
+
+    gitHashes = {
+      geolocator_android = "sha256-cZ1VncTo83/KEmn6ow5YlO7NxfhwhR+lY8m9CAAXLco=";
+    };
+
+    nativeBuildInputs = [ pkgs.copyDesktopItems ];
+    desktopItems = [
+      (pkgs.makeDesktopItem {
+        name = "openvelov";
+        desktopName = "OpenVélo'v";
+        genericName = "Bike-sharing client";
+        comment = "Open-source, 100% GMS-free client for Lyon's Vélo'v network";
+        exec = "openvelov";
+        icon = "openvelov";
+        categories = [
+          "Utility"
+          "Maps"
+        ];
+        startupWMClass = "com.openvelov.openvelov";
+        extraConfig = {
+          "X-Purism-FormFactor" = "Workstation;Mobile;";
+        };
+      })
+    ];
+
+    postInstall = ''
+      install -Dm644 assets/icon.png $out/share/icons/hicolor/512x512/apps/openvelov.png
+    '';
+
+    meta = with lib; {
+      description = "Open-source, 100% GMS-free client for Lyon's Vélo'v bike-sharing network";
+      homepage = "https://forge.onyx.ovh/eymeric/openvelov";
+      license = licenses.gpl3Plus;
+      mainProgram = "openvelov";
+      platforms = platforms.linux;
+    };
+  };
+
+  # NixOS writes `file-db:` lines in /etc/dconf/profile/user, which the
+  # `gsettings` Dart package (pulled in by geolocator_linux) cannot parse:
+  # it throws "Unknown DConf source" and crashes at startup. Wrap the app to
+  # use a minimal profile (installed via environment.etc) instead.
+  # Use software EGL for this app only until Panfrost is stable on the c1s
+  # (TODO-C1S.md §21). Set LIBGL_ALWAYS_SOFTWARE=0 for deliberate GPU tests.
+  openvelovWrapped = pkgs.symlinkJoin {
+    name = "openvelov";
+    paths = [ openvelov ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/openvelov \
+        --set DCONF_PROFILE /etc/dconf/profile/openvelov \
+        --set-default LIBGL_ALWAYS_SOFTWARE 1
+    '';
+  };
+
+  # Applications recommandées Phosh absentes de nixpkgs (World/Phosh)
+  phoshTour = pkgs.stdenv.mkDerivation {
+    pname = "phosh-tour";
+    version = "0.59.0";
+
+    src = pkgs.fetchFromGitLab {
+      domain = "gitlab.gnome.org";
+      group = "World";
+      owner = "Phosh";
+      repo = "phosh-tour";
+      rev = "v0.59.0";
+      hash = "sha256-RIRyDfK0ieiyt9GNoATfjNBCqTXnttYleioQ5tHYb4Y=";
+    };
+
+    nativeBuildInputs = with pkgs; [
+      meson
+      ninja
+      pkg-config
+      gettext
+      desktop-file-utils
+      glib
+      gtk4
+      wrapGAppsHook4
+    ];
+
+    buildInputs = with pkgs; [
+      glib
+      gtk4
+      libadwaita
+      gmobile
+    ];
+
+    mesonFlags = [
+      "-Dbrand=Phosh"
+      "-Dvendor=Mobile${builtins.fromJSON ''"\u00a0"''}NixOS"
+    ];
+
+    # Disponible dans la grille d'apps sans se lancer automatiquement à chaque connexion
+    postInstall = ''
+      rm -rf $out/etc/xdg/autostart $out/lib/systemd/user
+    '';
+  };
+
+  pfsOpen = pkgs.stdenv.mkDerivation (finalAttrs: {
+    pname = "pfs-open";
+    version = "0.2.1";
+
+    src = pkgs.fetchFromGitLab {
+      domain = "gitlab.gnome.org";
+      group = "World";
+      owner = "Phosh";
+      repo = "pfs";
+      rev = "v0.2.1";
+      hash = "sha256-d1c/MEL+uwL0PRurtVS/8hlo7a4eqcFYwekGPJU74Lc=";
+    };
+
+    cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+      inherit (finalAttrs) pname version src;
+      hash = "sha256-ISDPLdElUxKC6hwaODX/NpX6SbYLKpNAWn2WX5BZpJ4=";
+    };
+
+    nativeBuildInputs = with pkgs; [
+      meson
+      ninja
+      pkg-config
+      gettext
+      desktop-file-utils
+      glib
+      gtk4
+      wrapGAppsHook4
+      cargo
+      rustc
+      rustPlatform.cargoSetupHook
+    ];
+
+    buildInputs = with pkgs; [
+      glib
+      gtk4
+      libadwaita
+    ];
+
+    mesonFlags = [
+      "-Dexamples=true"
+      "-Dshared-lib=false"
+    ];
+
+    postPatch = ''
+      substituteInPlace src/meson.build \
+        --replace-fail "cargo_env = ['CARGO_HOME=' + meson.project_build_root() / 'cargo-home']" "cargo_env = []" \
+        --replace-fail "build_by_default: true," "build_by_default: false,"
+
+      cat > src/examples/meson.build <<'EOF'
+      if not get_option('examples')
+        subdir_done()
+      endif
+      subdir('open')
+      EOF
+
+      substituteInPlace src/examples/open/meson.build \
+        --replace-fail "'build'," "'build', '--bin', 'pfs-open', '--offline'," \
+        --replace-fail "install_dir: get_option('bindir')," "install_dir: get_option('bindir'), depends: compiled_resources,"
+    '';
+
+    # Retirer la démo et le service D-Bus FileManager1 (déjà assuré par Nautilus/Portfolio)
+    postInstall = ''
+      rm -f $out/share/applications/mobi.phosh.FileSelectorDemo.desktop \
+            $out/share/icons/hicolor/scalable/apps/mobi.phosh.FileSelectorDemo.svg
+      rm -rf $out/share/dbus-1 $out/lib/systemd
+    '';
+  });
+
+  c1sApplyDesktop = pkgs.writeShellScript "c1s-apply-desktop" ''
+    set -eu
+
+    switch_bin="$1"
+    desktop="$2"
+    systemctl=${pkgs.systemd}/bin/systemctl
+
+    # SDDM can stop before Plasma's user target is torn down. Phosh's
+    # gnome-session aborts at login if that target is still active.
+    if [ "$desktop" = phosh ] && ! "$systemctl" is-active --quiet phosh.service; then
+      if "$systemctl" is-active --quiet display-manager.service; then
+        "$systemctl" stop display-manager.service
+      fi
+      if "$systemctl" --user --machine=alice@.host is-active --quiet graphical-session.target; then
+        "$systemctl" --user --machine=alice@.host stop graphical-session.target
+      fi
+    fi
+
+    exec "$switch_bin" switch
+  '';
+
+  # Helper de bascule de DE (utilisé par les alias phosh/gnome/lomiri/plasma/vibeos/de)
+  c1sSwitchDe = pkgs.writeShellScriptBin "c1s-switch-de" ''
+    set -euo pipefail
+
+    PROFILE="/nix/var/nix/profiles/system"
+    SPEC_DIR="$PROFILE/specialisation"
+    TARGET="''${1:-list}"
+    MODE="''${2:-}"
+    DEFAULT_DE=phosh
+    if [ -x "$SPEC_DIR/phosh/bin/switch-to-configuration" ]; then
+      DEFAULT_DE=plasma-mobile
+    fi
+
+    detect_active() {
+      if ${pkgs.systemd}/bin/systemctl is-active --quiet phosh.service 2>/dev/null; then
+        echo phosh
+        return
+      fi
+      pid="$(${pkgs.systemd}/bin/systemctl show -p MainPID --value display-manager.service 2>/dev/null || true)"
+      case "$(${pkgs.coreutils}/bin/cat "/proc/$pid/comm" 2>/dev/null || true)" in
+        sddm) echo plasma-mobile ;;
+        gdm) echo gnome/vibeos ;;
+        lightdm) echo lomiri ;;
+        *) echo inconnu ;;
+      esac
+    }
+
+    list_des() {
+      echo "DE actif : $(detect_active)"
+      echo "Disponibles :"
+      echo "  - $DEFAULT_DE (profil par défaut)"
+      if [ -d "$SPEC_DIR" ]; then
+        for d in "$SPEC_DIR"/*; do
+          [ -d "$d" ] || continue
+          name="$(${pkgs.coreutils}/bin/basename "$d")"
+          case "$name" in
+            plasma-mobile) echo "  - plasma (spécialisation plasma-mobile)" ;;
+            *)             echo "  - $name" ;;
+          esac
+        done
+      fi
+    }
+
+    case "$TARGET" in
+      ""|list|-l|--list|-h|--help)
+        list_des
+        exit 0
+        ;;
+      phosh)
+        LABEL="phosh"
+        ;;
+      gnome|lomiri|vibeos)
+        LABEL="$TARGET"
+        ;;
+      plasma|plasma-mobile)
+        LABEL="plasma-mobile"
+        ;;
+      *)
+        echo "DE inconnu : '$TARGET'" >&2
+        list_des >&2
+        exit 1
+        ;;
+    esac
+    if [ "$LABEL" = "$DEFAULT_DE" ]; then
+      SWITCH_BIN="$PROFILE/bin/switch-to-configuration"
+    else
+      SWITCH_BIN="$SPEC_DIR/$LABEL/bin/switch-to-configuration"
+    fi
+
+    if [ ! -x "$SWITCH_BIN" ]; then
+      echo "Spécialisation '$LABEL' absente du profil actuel ($SWITCH_BIN)." >&2
+      list_des >&2
+      exit 1
+    fi
+
+    # Déterminer le mode avant sudo (sudo nettoie SSH_CONNECTION) :
+    # - en SSH : --wait --pipe pour voir la sortie en direct
+    # - sur le téléphone : --no-block pour détacher du cgroup du terminal avant arrêt du DE
+    if [ -z "$MODE" ]; then
+      if [ -n "''${SSH_CONNECTION:-}" ]; then
+        MODE="--wait"
+      else
+        MODE="--no-block"
+      fi
+    fi
+
+    if [ "$(${pkgs.coreutils}/bin/id -u)" -ne 0 ]; then
+      SELF="$(${pkgs.coreutils}/bin/readlink -f "$0")"
+      exec /run/wrappers/bin/sudo "$SELF" "$LABEL" "$MODE"
+    fi
+
+    echo "Bascule vers $LABEL..."
+    UNIT="c1s-switch-de-$LABEL-$$"
+    if [ "$MODE" = "--wait" ]; then
+      exec ${pkgs.systemd}/bin/systemd-run --wait --pipe --collect --unit="$UNIT" ${c1sApplyDesktop} "$SWITCH_BIN" "$LABEL"
+    else
+      exec ${pkgs.systemd}/bin/systemd-run --no-block --collect --unit="$UNIT" ${c1sApplyDesktop} "$SWITCH_BIN" "$LABEL"
+    fi
+  '';
+in
+{
+  imports = [
+    ./phosh/configuration.nix
+    ./plasma-mobile.nix
+  ];
+
+  networking.hostName = "c1s";
+
+  # Disable adbd composite gadget so RNDIS USB networking works cleanly
+  mobile.adbd.enable = lib.mkForce false;
+
+  # USB RNDIS networking + DHCP in stage-1 (phone = 172.16.42.1)
+  mobile.boot.stage-1.networking.enable = true;
+
+  # Stage-2 SSH over USB-C (auto DHCP server for PC on usb0/rndis0)
+  services.openssh = {
+    enable = true;
+    settings.PermitRootLogin = "prohibit-password";
+  };
+
+  users.users.root.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+QyzHE8xVIWrDHZTf0M8mmFNC1tcbIOt+PafD8H4S7 @ssh.txt"
+  ];
+
+  networking.networkmanager = {
+    enable = true;
+    unmanaged = [
+      "usb0"
+      "rndis0"
+    ];
+  };
+  systemd.network.enable = true;
+  systemd.network.networks."10-usb-gadget" = {
+    matchConfig.Name = "usb* rndis*";
+    address = [ "172.16.42.1/24" ];
+    networkConfig = {
+      DHCPServer = true;
+      ConfigureWithoutCarrier = true;
+    };
+    dhcpServerConfig = {
+      PoolOffset = 1;
+      PoolSize = 10;
+      EmitRouter = false;
+      EmitDNS = false;
+    };
+  };
+  networking.firewall.allowedTCPPorts = [ 22 ];
+  networking.firewall.allowedUDPPorts = [ 67 ];
+
+  # French localization (UI, timezone, console & on-screen keyboard)
+  time.timeZone = "Europe/Paris";
+  i18n.defaultLocale = "fr_FR.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "fr_FR.UTF-8";
+    LC_IDENTIFICATION = "fr_FR.UTF-8";
+    LC_MEASUREMENT = "fr_FR.UTF-8";
+    LC_MONETARY = "fr_FR.UTF-8";
+    LC_NAME = "fr_FR.UTF-8";
+    LC_NUMERIC = "fr_FR.UTF-8";
+    LC_PAPER = "fr_FR.UTF-8";
+    LC_TELEPHONE = "fr_FR.UTF-8";
+    LC_TIME = "fr_FR.UTF-8";
+  };
+  console.keyMap = "fr";
+  services.xserver.xkb.layout = "fr";
+  programs.dconf.profiles.user.databases = [
+    {
+      settings."org/gnome/desktop/input-sources" = {
+        sources = [
+          (lib.gvariant.mkTuple [
+            "xkb"
+            "fr"
+          ])
+        ];
+      };
+    }
+  ];
+
+  # Minimal dconf profile for the Dart `gsettings` client used by openvelov
+  # (via geolocator_linux): it cannot parse the `file-db:` lines of the
+  # default NixOS profile and crashes at startup. Must go through
+  # programs.dconf.profiles: /etc/dconf is a single generated symlink, so
+  # environment.etc."dconf/..." entries collide with it.
+  programs.dconf.profiles.openvelov = { };
+
+  # Recommended for Mali-G77 Panfrost on Exynos 990 + Electron Wayland (Element)
+  # + input: the in-call volume keys (exynos-callaudiod reads gpio-keys)
+  # + c1s-gnss: access to /run/c1s-gnss/nmea.sock for c1s-hwtest on-demand GPS check
+  users.users.alice.extraGroups = [
+    "render"
+    "input"
+    "c1s-gnss"
+  ];
+  environment.variables = {
+    PAN_MESA_DEBUG = "noafbc";
+    NIXOS_OZONE_WL = "1";
+    MOZ_USE_XINPUT2 = "1"; # Défilement tactile & pinch-to-zoom Wayland dans Firefox
+  };
+
+  # chatty-0.8.9 pulls in libcmatrix -> olm-3.2.16 (we only use chatty for SMS/MMS; Matrix uses Element)
+  nixpkgs.config.permittedInsecurePackages = [ "olm-3.2.16" ];
+
+  # Partage de fichiers / intégration LAN (avec règles pare-feu associées)
+  programs.localsend = {
+    enable = true; # LocalSend (AirDrop multiplateforme, port 53317)
+    openFirewall = true;
+  };
+  programs.kdeconnect = {
+    enable = true; # Ouvre les ports 1714-1764 TCP/UDP
+    package = lib.mkDefault pkgs.valent; # Valent (client KDE Connect GTK4/Libadwaita)
+  };
+
+  # Flatpak + dépôt Flathub + unité D-Bus/systemd pour Bazaar (boutique d'apps Phosh)
+  services.flatpak.enable = true;
+  systemd.packages = [ pkgs.bazaar ];
+  systemd.services.flatpak-flathub-remote = {
+    description = "Configure Flathub remote for Flatpak";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    path = [ pkgs.flatpak ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      if ! flatpak remotes --system --columns=name | grep -qx flathub; then
+        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+      fi
+    '';
+  };
+
+  # Bascule rapide de DE depuis un terminal du téléphone (sans mot de passe sudo)
+  # ou en SSH via les alias `phosh`, `gnome`, `lomiri`, `plasma`, `vibeos`, `de`.
+  security.sudo.extraRules = [
+    {
+      groups = [ "wheel" ];
+      commands = [
+        {
+          command = "${c1sSwitchDe}/bin/c1s-switch-de";
+          options = [ "NOPASSWD" ];
+        }
+      ];
+    }
+  ];
+  environment.shellAliases = {
+    de = "c1s-switch-de";
+    phosh = "c1s-switch-de phosh";
+    gnome = "c1s-switch-de gnome";
+    lomiri = "c1s-switch-de lomiri";
+    plasma = "c1s-switch-de plasma-mobile";
+    vibeos = "c1s-switch-de vibeos";
+  };
+
+  # Batch d'applications mobile-friendly (+ OpenVélo'v) :
+  # un paquet par ligne par catégorie pour commenter/supprimer facilement après test.
+  environment.systemPackages = [
+    c1sSwitchDe # Bascule de DE (alias phosh/gnome/lomiri/plasma/vibeos/de)
+    phoshTour # Visite guidée Phosh (phosh.mobi)
+    pfsOpen # Open File (explorateur de fichiers mobile Phosh)
+    mobileAppLaunchers # FluffyChat, Element et Onyx, visibles dans Phosh
+    # 1. Mobilité, Transports & Cartes
+    openvelovWrapped # OpenVélo'v (client libre Vélo'v Lyon, forge.onyx.ovh)
+  ]
+  ++ (with pkgs; [
+    diebahn # Railway / DieBahn (horaires & itinéraires trains/TC)
+    gnome-maps # Cartes GNOME / OpenStreetMap
+    mepo # Visionneuse OSM rapide pensée pour mobile
+    organicmaps # Cartes & navigation GPS hors-ligne
+    pure-maps # Navigation GPS vectorielle & recherche POI
+    osmscout-server # Backend cartes/routage hors-ligne pour Pure Maps
+
+    # 2. Essentiels Téléphone & PIM
+    calls # Appels téléphoniques Phosh/GNOME
+    chatty # SMS/MMS
+    mmsd-tng # Daemon MMS
+    gnome-contacts # Carnet d'adresses adaptatif
+    gnome-calendar # Agenda adaptatif
+    gnome-clocks # Réveils, minuteurs, chronomètre, fuseaux
+    gnome-calculator # Calculatrice adaptative
+    gnome-weather # Météo GNOME
+    mousam # Météo Libadwaita épurée
+    gnome-solanum # Minuteur Pomodoro tactile
+    health # Suivi santé & activité GNOME
+
+    # 3. Notes, Tâches & Stylet (S-Pen / doigt)
+    iotas # Notes Markdown mobile-first (sync Nextcloud)
+    folio # Prise de notes Markdown Libadwaita
+    gnome-text-editor # Éditeur de texte léger GTK4
+    errands # Gestionnaire de tâches Libadwaita
+    planify # Gestionnaire de tâches & projets (Todoist/CalDAV)
+    rnote # Prise de notes manuscrites & croquis (stylet/tactile)
+    xournalpp # Annotation PDF & prise de notes au stylet
+
+    # 4. Messagerie, Mail & Réseaux sociaux
+    fractal # Client Matrix GTK4 natif
+    geary # Client mail adaptatif
+    dino # Client XMPP/Jabber moderne
+    flare-signal # Client Signal GTK4/Libadwaita
+    tuba # Client Mastodon/Fediverse Libadwaita
+    dissent # Client Discord natif GTK4
+    telegram-desktop # Client Telegram officiel
+
+    # 5. Web, Lecture, RSS, Podcasts, E-books & Savoir (complète Epiphany)
+    firefox # Navigateur web (tactile via MOZ_USE_XINPUT2=1)
+    tangram # Conteneur de web-apps isolées Libadwaita
+    newsflash # Lecteur RSS adaptatif
+    gnome-feeds # Lecteur de flux RSS/Atom simple
+    gnome-podcasts # Lecteur de podcasts adaptatif
+    kdePackages.kasts # Client podcasts mobile avec sync Nextcloud / gPodder
+    foliate # Liseuse EPUB moderne GTK4
+    koreader # Liseuse tactile e-ink/mobile (EPUB, PDF, CBZ, DjVu)
+    komikku # Lecteur de mangas & BD mobile-first
+    evince # Visionneuse PDF classique
+    papers # Visionneuse PDF/documents GTK4 (successeur d'Evince)
+    wike # Lecteur Wikipédia Libadwaita
+    dialect # Traducteur Libadwaita (LibreTranslate/Google/DeepL)
+    wordbook # Dictionnaire hors-ligne Libadwaita
+
+    # 6. Musique, Radio & Audio
+    amberol # Lecteur audio minimaliste et adaptatif
+    gapless # Lecteur musique GTK4 rapide (ex-G4Music)
+    decibels # Lecteur de fichiers audio simple GNOME
+    shortwave # Radio internet Libadwaita
+    monophony # Streaming musique YouTube GTK4
+    spot # Client Spotify natif GTK4/Libadwaita (compte Premium)
+    high-tide # Client TIDAL natif Libadwaita
+    mousai # Identification de musique type Shazam
+    gnome-sound-recorder # Dictaphone adaptatif
+    blanket # Bruits blancs & sons d'ambiance
+
+    # 7. Vidéo, YouTube & Photos
+    livi # Lecteur vidéo mobile-first (μPlayer)
+    showtime # Lecteur vidéo moderne GNOME
+    clapper # Lecteur vidéo GTK4 accéléré OpenGL
+    pipeline # Client YouTube & PeerTube Libadwaita (sans pub)
+    parabolic # Téléchargeur vidéo/audio yt-dlp Libadwaita
+    video-trimmer # Découpage rapide de vidéos
+    loupe # Visionneuse d'images GTK4 tactile (pinch/swipe)
+    snapshot # Appareil photo GTK4 (prêt quand la caméra suivra)
+    kooha # Enregistreur d'écran Wayland simple
+    gnome-network-displays # Diffusion d'écran sans fil Miracast/Chromecast
+
+    # 8. Sécurité, Mots de passe, 2FA, QR Codes & Vie privée
+    authenticator # Générateur 2FA TOTP/HOTP Libadwaita
+    numberstation # Authentificateur TOTP pensé mobile
+    gnome-secrets # Coffre-fort KeePass (.kdbx) Libadwaita
+    keepassxc # Gestionnaire de mots de passe KeePass complet
+    gnome-decoder # Scanner & générateur de QR codes
+    metadata-cleaner # Suppression des métadonnées EXIF/mat2
+    gnome-obfuscate # Floutage/caviardage d'images
+    collision # Vérification de sommes de contrôle (SHA/MD5)
+    pdfarranger # Fusionner, découper et réorganiser des PDF
+
+    # 9. Fichiers, Partage & Sync (localsend & valent déjà activés via programs.*)
+    portfolio-filemanager # Explorateur de fichiers pensé mobile (Phosh)
+    nautilus # Gestionnaire de fichiers GNOME
+    file-roller # Gestionnaire d'archives
+    warp # Transfert de fichiers chiffré (Magic Wormhole GTK4)
+    croc # Transfert de fichiers pair-à-pair en CLI
+    syncthing # Synchronisation continue de dossiers entre appareils
+    nextcloud-client # Client de synchro Nextcloud (fichiers/photos)
+    rclone # Sync & montage WebDAV / Nextcloud en CLI
+    vdirsyncer # Sync CardDAV/CalDAV CLI (Nextcloud Contacts/Agenda)
+    fragments # Client BitTorrent Libadwaita
+
+    # 10. Réglages Phosh, Audio, Système, Matériel & Boîte à outils CLI
+    bazaar # Boutique d'apps Flatpak/Flathub (recommandée Phosh)
+    phosh-mobile-settings # Réglages spécifiques Phosh (clavier, mises en page, capteurs)
+    resources # Moniteur système Libadwaita (CPU, RAM, GPU, batterie)
+    mission-center # Moniteur système détaillé GTK4
+    gnome-power-manager # Statistiques d'alimentation & batterie
+    gnome-disk-utility # Gestionnaire de disques & partitions
+    baobab # Analyseur d'utilisation du disque
+    gnome-logs # Visionneuse des journaux systemd
+    pwvucontrol # Contrôle de volume PipeWire GTK4
+    helvum # Matrice de routage audio PipeWire
+    dconf-editor # Éditeur de clés GSettings/dconf
+    wdisplays # Configuration graphique des écrans Wayland
+    smile # Sélecteur d'émojis rapide
+    gnome-characters # Table des caractères & symboles
+    switcheroo # Convertisseur de formats d'images
+    curtail # Compresseur d'images PNG/JPEG/WebP
+    alsa-utils
+    e2fsprogs
+    libgpiod
+    evtest
+    i2c-tools
+    usbutils
+    pciutils
+    iw
+    upower
+    mesa-demos
+    powertop # Diagnostic consommation électrique
+    btop # Moniteur système terminal tactile/souris
+    htop # Moniteur de processus léger
+    grim # Capture d'écran Wayland CLI
+    slurp # Sélection de zone à l'écran Wayland
+    wl-clipboard # Copier-coller Wayland CLI (wl-copy / wl-paste)
+    wayvnc # Serveur VNC pour compositor wlroots/phoc
+    mosh # Shell distant résilient aux coupures 4G/Wi-Fi
+    tmux # Multiplexeur de terminal
+    tailscale # VPN mesh WireGuard zéro-config
+    wireguard-tools # Outils WireGuard (wg / wg-quick)
+    iperf3 # Mesure de débit réseau
+    mtr # Diagnostic traceroute + ping en temps réel
+    librespeed-cli # Test de débit LibreSpeed en CLI
+    git # Contrôle de version
+    jq # Manipulation JSON en CLI
+    ripgrep # Recherche rapide (rg)
+    fd # Recherche de fichiers rapide
+    bat # cat avec coloration syntaxique
+    micro # Éditeur terminal intuitif (raccourcis classiques)
+
+    # 11. Jeux tactiles / Détente
+    gnome-2048 # 2048 tactile
+    gnome-sudoku # Sudoku (jouable au doigt ou au S-Pen)
+    gnome-mines # Démineur
+    gnome-chess # Échecs
+    gnome-mahjongg # Mahjong solitaire
+    hitori # Puzzle logique Hitori
+    quadrapassel # Tetris GNOME
+    crosswords # Mots croisés GTK4
+    iagno # Reversi / Othello
+    swell-foop # Puzzle SameGame
+    lightsoff # Puzzle Lights Off
+    gnome-klotski # Casse-tête coulissant Klotski
+    gnome-tetravex # Puzzle Tetravex
+    shattered-pixel-dungeon # Roguelike tactique (très adapté écran tactile)
+    keepassxc
+    kdePackages.kdeconnect-kde
+  ]);
+
+  # Android apps via Waydroid (kernel binderfs déjà actif, image arm64
+  # téléchargée par `waydroid init`). Audio via le socket Pulse de PipeWire.
+  virtualisation.waydroid.enable = true;
+
+  # Plasma Mobile is the base profile; Phosh remains available as a fallback.
+  specialisation = {
+    phosh.configuration.c1s.desktop = "phosh";
+
+    # lomiri.configuration = {
+    #   services.desktopManager.phosh.enable = lib.mkForce false;
+    #
+    #   services.xserver.enable = true;
+    #   services.desktopManager.lomiri.enable = true;
+    #   services.xserver.displayManager.lightdm.enable = true;
+    #   services.displayManager = {
+    #     autoLogin = {
+    #       enable = true;
+    #       user = "alice";
+    #     };
+    #     defaultSession = "lomiri";
+    #   };
+    #
+    #   xdg.portal = {
+    #     enable = true;
+    #     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+    #     config.common.default = "*";
+    #   };
+    # };
+    #
+    # gnome.configuration = {
+    #   services.desktopManager.phosh.enable = lib.mkForce false;
+    #
+    #   services.desktopManager.gnome.enable = true;
+    #   services.displayManager = {
+    #     gdm.enable = true;
+    #     autoLogin = {
+    #       enable = true;
+    #       user = "alice";
+    #     };
+    #   };
+    # };
+
+    # VibeOS par-dessus GNOME 51 : apps + launcher + extension + session.
+    vibeos.configuration = {
+      c1s.desktop = "vibeos";
+      services.desktopManager.phosh.enable = lib.mkForce false;
+
+      services.desktopManager.gnome.enable = true;
+      services.displayManager = {
+        gdm.enable = true;
+        autoLogin = {
+          enable = true;
+          user = "alice";
+        };
+      };
+
+      # mutter patché VibeOS : panneau alimenté pour l'AOD + échelle 3
+      # en 1080 (les 8 patches s'appliquent propres au mutter 51.x).
+      nixpkgs.overlays = [
+        vibeosNix.overlays.mutter-vibeos
+      ];
+
+      # Module et paquets fournis par le flake VibeOS (nixpkgs suivi du flake principal).
+      imports = [ vibeosNix.nixosModules.vibeos ];
+
+      vibeos.enable = true;
+
+      # Le pin mobile-nixos fournit désormais GNOME Shell 51.1 (exigé par
+      # l'extension VibeOS : shell-version ["51"]), la session GDM « vibeos »
+      # reste donc activée par défaut via vibeos.enable = true.
+
+      # Le CallAudio reste celui du device (default.nix, c1sCallAudiod) :
+      # ne PAS activer vibeos.callAudio.exynos ici — les deux services
+      # veulent le nom org.mobian_project.CallAudio.
+
+      # suspend écran-off + réveils AOD : variante r8s (S20 FE, même
+      # Exynos 990, s2idle only). NB : r8s n'a pas d'IRQ Wi-Fi (ath11k),
+      # le c1s en brcmfmac pourrait préférer la s10e (brcmf_host_wake)
+      # ou une conf dédiée — à trancher quand s2idle marche (TODO §4).
+      vibeos.sleepd.enable = true;
+    };
+  };
+
+  system.stateVersion = "26.11";
+}

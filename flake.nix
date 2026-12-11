@@ -24,6 +24,16 @@
   };
 
   inputs = {
+    mobile-nixos = {
+      url = "path:/home/eymeric/code_bidouille/projet/c1s/mobile-nixos";
+      flake = false;
+    };
+
+    vibeos-nix = {
+      url = "https://forge.onyx.ovh/eymeric/vibeos-nix/archive/main.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nixpkgs.url = "https://forge.onyx.ovh/eymeric/nixpkgs-patched/archive/nixos-unstable.tar.gz";
     nixpkgs-stable.url = "https://forge.onyx.ovh/eymeric/nixpkgs-patched/archive/nixos-stable.tar.gz";
     nixos-wsl = {

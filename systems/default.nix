@@ -65,9 +65,8 @@ let
 
   server = stable: [ ../configs/server.nix ] ++ (nixos stable);
   desktop = stable: [ ../configs/desktop.nix ] ++ (nixos stable);
-in
-{
-  flake = mkSystem {
+
+  standardSystems = mkSystem {
     tulipe = {
       system = "x86_64-linux";
       modules = desktop;
@@ -97,4 +96,26 @@ in
       specialArgs = { inherit inputs; };
     };
   };
+
+  c1s = import "${inputs.mobile-nixos}/default.nix" {
+    device = "samsung-c1s";
+    system = "aarch64-linux";
+    configuration = import ./c1s {
+      vibeosNix = inputs.vibeos-nix;
+    };
+  };
+in
+{
+  flake.nixosConfigurations = standardSystems.nixosConfigurations // {
+    c1s = c1s.eval;
+  };
+
+  perSystem =
+    { system, ... }:
+    lib.optionalAttrs (system == "aarch64-linux") {
+      packages = {
+        c1s-image = c1s.outputs.default;
+        c1s-boot-image = c1s.outputs.android-bootimg;
+      };
+    };
 }
