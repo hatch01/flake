@@ -33,6 +33,10 @@ in
         config.age.secrets.telegram_credentials.path
       ];
       settings = {
+        network = {
+          api_id = "json::$MAUTRIX_TELEGRAM_NETWORK__API_ID";
+          api_hash = "$MAUTRIX_TELEGRAM_NETWORK__API_HASH";
+        };
         bridge = {
           displayname_template = "{{ or .FirstName .LastName .Username \"Unknown user\" }} (Telegram)";
           permissions = {

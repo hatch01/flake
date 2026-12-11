@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mkSecret,
   base_domain_name,
   ...
 }:
@@ -17,6 +18,8 @@ in
   };
 
   config = mkIf config.matrix.instagram.enable {
+    age.secrets = mkSecret "mautrix_instagram_encryption" { };
+
     systemd.services.mautrix-meta-instagram.restartTriggers = [
       config.age.secrets.matrix_shared_secret.file
     ];
@@ -24,7 +27,10 @@ in
     services.mautrix-meta.instances.instagram = {
       enable = true;
       registerToSynapse = true;
-      environmentFiles = [ config.age.secrets.matrix_shared_secret.path ];
+      environmentFiles = [
+        config.age.secrets.matrix_shared_secret.path
+        config.age.secrets.mautrix_instagram_encryption.path
+      ];
       settings = {
         analytics = {
           token = null;
@@ -60,6 +66,7 @@ in
           domain = base_domain_name;
         };
         encryption = {
+          pickle_key = "$PICKLE_KEY";
           require = false;
           msc4190 = true;
         };
