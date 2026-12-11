@@ -380,6 +380,19 @@
         "url": "https://forge.onyx.ovh/github_mirror/lanzaboote/archive/master.tar.gz"
       }
     },
+    "mobile-nixos": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797031338,
+        "narHash": "sha256-KQwcSs+jq5HVPwsjirrGX2jD29wv4ZN76fZFHXnAEY8=",
+        "path": "/home/eymeric/code_bidouille/projet/c1s/mobile-nixos",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/eymeric/code_bidouille/projet/c1s/mobile-nixos",
+        "type": "path"
+      }
+    },
     "musnix": {
       "inputs": {
         "nixpkgs": [
@@ -632,6 +645,7 @@
         "home-manager-stable": "home-manager-stable",
         "impermanence": "impermanence",
         "lanzaboote": "lanzaboote",
+        "mobile-nixos": "mobile-nixos",
         "musnix": "musnix",
         "nix-index-database": "nix-index-database",
         "nix4nvchad": "nix4nvchad",
@@ -641,7 +655,8 @@
         "nixpkgs-stable": "nixpkgs-stable",
         "pikvm": "pikvm",
         "plasma-manager": "plasma-manager",
-        "systems": "systems_2"
+        "systems": "systems_2",
+        "vibeos-nix": "vibeos-nix"
       }
     },
     "rust-overlay": {
@@ -751,6 +766,41 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
+      }
+    },
+    "vibeos": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796476851,
+        "narHash": "sha256-FTgfUmv+IWb4pDeYCH8tF5+tt4fdQbDnUm6jaMpz76c=",
+        "owner": "pulpoff",
+        "repo": "vibeos",
+        "rev": "bd5e9c408c873ffa8963b0ff14d618e2d3251226",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pulpoff",
+        "repo": "vibeos",
+        "type": "github"
+      }
+    },
+    "vibeos-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "vibeos": "vibeos"
+      },
+      "locked": {
+        "lastModified": 1796549679,
+        "narHash": "sha256-yFIq+lXRPT4R8CzfrmzbwrZ6CVb7d6H2X3jKWS1rp9c=",
+        "rev": "f0c0470d3dc17016e44bd182a0571885b880b6a1",
+        "type": "tarball",
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/vibeos-nix/archive/f0c0470d3dc17016e44bd182a0571885b880b6a1.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://forge.onyx.ovh/eymeric/vibeos-nix/archive/main.tar.gz"
       }
     }
   },

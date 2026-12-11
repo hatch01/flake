@@ -2,6 +2,7 @@
 /.pre-commit-config.yaml
 /direnv/
 /result
+/result-*
 .direnv
 secrets/*.key
 *-sd-*
