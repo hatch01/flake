@@ -41,5 +41,9 @@
       name = "add formula";
       pr = 598283;
     }
+    {
+      name = "cockpit strictdeps";
+      pr = 600989;
+    }
   ];
 }
