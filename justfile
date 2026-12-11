@@ -8,6 +8,12 @@ build machine +args="":
 buildall +args="":
     nix run nixpkgs#nix-fast-build -- --systems "x86_64-linux aarch64-linux" --option accept-flake-config true --skip-cached {{ args }}
 
+c1s-image:
+    nix build --option accept-flake-config true .#packages.aarch64-linux.c1s-image -o result-c1s
+
+c1s-boot-image:
+    nix build --option accept-flake-config true .#packages.aarch64-linux.c1s-boot-image -o result-c1s-boot.img
+
 rebuild:
     # using impure to allow passing the env vars to nixos-rebuild
     NIXOS_LABEL=$(echo "$(git log -1 --pretty=format:%s)---$(git diff --name-only HEAD)" | paste -sd '-' | tr "/" "_" | tr " " "_" | sed 's/[^a-zA-Z0-9:_\.-]//g') nixos-rebuild switch --flake . --impure --sudo
