@@ -92,11 +92,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796583441,
-        "narHash": "sha256-6cezNaNv+jHJj/Q0uNv/As1L85IhLQhxT/D2KPud8Hw=",
-        "rev": "c3011df9d1df0a1fb9c4bb75a8c009e9d09f533b",
+        "lastModified": 1797016715,
+        "narHash": "sha256-dD7OrIKohcZRRXOFkHpjH0sScUyzXPT+4DCqtXldBRE=",
+        "rev": "b35dd1b4ecfb2b2939098bb08e14168b333fc997",
         "type": "tarball",
-        "url": "https://codeberg.org/api/v1/repos/wvhulle/bootvine/archive/c3011df9d1df0a1fb9c4bb75a8c009e9d09f533b.tar.gz"
+        "url": "https://codeberg.org/api/v1/repos/wvhulle/bootvine/archive/b35dd1b4ecfb2b2939098bb08e14168b333fc997.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -521,11 +521,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-NFTZReLRCeZ4IXKUu1g9ev5IWLbne8zNPijcjrwA0gY=",
-        "rev": "0c8dead9886bca5df4553412742002898938b9d6",
+        "lastModified": 1796840808,
+        "narHash": "sha256-hiFzEKA1H/NO9QFgj1gtU7qqtGCYXyDq+8oPh1EWL3c=",
+        "rev": "11ce3cac02928d125970448002cfa6fb4820b8f8",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/0c8dead9886bca5df4553412742002898938b9d6.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/11ce3cac02928d125970448002cfa6fb4820b8f8.tar.gz"
       },
       "original": {
         "type": "tarball",
