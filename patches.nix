@@ -29,10 +29,6 @@
       name = "use latest drumgizmo patch";
     }
     {
-      name = "feat kwi";
-      pr = 581960;
-    }
-    {
       branch = "mautrix-refactor-easy-patch";
       name = "unify mautrix bridges";
       pr = 581772;
