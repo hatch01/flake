@@ -62,6 +62,7 @@ let
       "mas_g38dzwm5Ug"
       "mas_vIIeN3Ao1A"
       "livekit_api_key"
+      "mautrix_instagram_encryption"
       "telegram_credentials"
 
       # cache
