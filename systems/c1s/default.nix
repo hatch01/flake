@@ -67,16 +67,13 @@ let
   # `gsettings` Dart package (pulled in by geolocator_linux) cannot parse:
   # it throws "Unknown DConf source" and crashes at startup. Wrap the app to
   # use a minimal profile (installed via environment.etc) instead.
-  # Use software EGL for this app only until Panfrost is stable on the c1s
-  # (TODO-C1S.md §21). Set LIBGL_ALWAYS_SOFTWARE=0 for deliberate GPU tests.
   openvelovWrapped = pkgs.symlinkJoin {
     name = "openvelov";
     paths = [ openvelov ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
       wrapProgram $out/bin/openvelov \
-        --set DCONF_PROFILE /etc/dconf/profile/openvelov \
-        --set-default LIBGL_ALWAYS_SOFTWARE 1
+        --set DCONF_PROFILE /etc/dconf/profile/openvelov
     '';
   };
 

@@ -23,13 +23,7 @@ pkgs.symlinkJoin {
     onyx
     onyxDesktop
   ];
-  nativeBuildInputs = [ pkgs.makeWrapper ];
   postBuild = ''
-    # Work around Panfrost for these Flutter apps only. Pass
-    # LIBGL_ALWAYS_SOFTWARE=0 to test the GPU again.
-    wrapProgram "$out/bin/fluffychat" --set-default LIBGL_ALWAYS_SOFTWARE 1
-    wrapProgram "$out/bin/Onyx" --set-default LIBGL_ALWAYS_SOFTWARE 1
-
     mobileDesktop() {
       local file="$out/share/applications/$1" program="$2"
       local source="$(readlink -f "$file")"
