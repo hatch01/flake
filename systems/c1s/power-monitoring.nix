@@ -1,11 +1,13 @@
 { config, ... }:
 
 {
-  programs.atop = {
+  imports = [ ../../apps/atop.nix ];
+  atop = {
     enable = true;
-    # Avoid continuous accounting writes for short-lived processes on the phone.
-    atopacctService.enable = false;
+    # Per-process networking would add an out-of-tree kernel module.
+    netatop.enable = false;
   };
+  programs.atop.atopacctService.enable = false;
   environment.etc."default/atop".text = ''
     LOGINTERVAL=300
     LOGGENERATIONS=7
