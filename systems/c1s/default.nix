@@ -468,6 +468,12 @@ in
 
   # Batch d'applications mobile-friendly (+ OpenVélo'v) :
   # un paquet par ligne par catégorie pour commenter/supprimer facilement après test.
+  # Flutter's Linux engine also scans /usr/share/fonts directly. Fontconfig
+  # alone works for GTK but leaves ordinary text blank in Onyx and FluffyChat.
+  systemd.tmpfiles.rules = [
+    "L /usr/share/fonts - - - - ${pkgs.dejavu_fonts}/share/fonts/truetype"
+  ];
+
   environment.systemPackages = [
     c1sSwitchDe # Bascule de DE (alias phosh/gnome/lomiri/plasma/vibeos/de)
     phoshTour # Visite guidée Phosh (phosh.mobi)
