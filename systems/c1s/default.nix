@@ -519,7 +519,7 @@ in
     telegram-desktop # Client Telegram officiel
 
     # 5. Web, Lecture, RSS, Podcasts, E-books & Savoir (complète Epiphany)
-    firefox # Navigateur web (tactile via MOZ_USE_XINPUT2=1)
+    firefox-mobile # Firefox avec interface adaptée aux écrans de téléphone
     tangram # Conteneur de web-apps isolées Libadwaita
     newsflash # Lecteur RSS adaptatif
     gnome-feeds # Lecteur de flux RSS/Atom simple
