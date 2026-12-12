@@ -313,6 +313,7 @@ in
   imports = [
     ./phosh/configuration.nix
     ./plasma-mobile.nix
+    ./power-monitoring.nix
   ];
 
   networking.hostName = "c1s";
