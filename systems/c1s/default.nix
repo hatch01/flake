@@ -317,6 +317,16 @@ in
 
   networking.hostName = "c1s";
 
+  zramSwap = {
+    enable = true;
+    memoryPercent = 100;
+    algorithm = "lz4";
+    priority = 100;
+  };
+  swapDevices = [
+    { device = "/var/lib/c1s-swapfile"; size = 4096; priority = 10; }
+  ];
+
   # Disable adbd composite gadget so RNDIS USB networking works cleanly
   mobile.adbd.enable = lib.mkForce false;
 
