@@ -316,6 +316,7 @@ in
   ];
 
   networking.hostName = "c1s";
+  hardware.bluetooth.enable = true;
 
   zramSwap = {
     enable = true;
