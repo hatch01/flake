@@ -11,6 +11,7 @@
   headscale.enable = true;
   headplane.enable = true;
   hydrascale.enable = true;
+  hydrascale.onyxSkipDNSRefresh = true;
   hydrascale.extraTailnets = [
     {
       id = "tailscale_alex";
@@ -23,19 +24,22 @@
   boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = lib.mkDefault 1;
   networking.firewall.checkReversePath = lib.mkDefault "loose";
 
-  # Linux netns do not inherit sysctl from the host; enable IPv6 forwarding inside ns-onyx
-  # and disable accept-dns so cyclamen doesn't loop on itself when serving exit-node DNS
-  # (hydrascale runs `tailscale up --accept-dns=true` on every start).
+  # Enable IPv6 forwarding in ns-onyx and keep Tailscale from sending exit-node DNS
+  # back to cyclamen. The DNS refresh is disabled above so it can't undo this.
   systemd.services.hydrascale.postStart = ''
+    onyx() {
+      ${lib.getExe' pkgs.coreutils "timeout"} 5s ${lib.getExe pkgs.hydrascale} exec onyx -- "$@"
+    }
+
     for _ in $(seq 1 30); do
-      if ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe' pkgs.procps "sysctl"} -w net.ipv6.conf.all.forwarding=1 >/dev/null 2>&1 \
-        && ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe pkgs.tailscale} --socket=/var/lib/hydrascale/state/onyx/tailscaled.sock status >/dev/null 2>&1; then
-        sleep 5
-        ${lib.getExe pkgs.hydrascale} exec onyx -- ${lib.getExe pkgs.tailscale} --socket=/var/lib/hydrascale/state/onyx/tailscaled.sock set --accept-dns=false --advertise-exit-node >/dev/null 2>&1
-        break
+      if onyx ${lib.getExe' pkgs.procps "sysctl"} -w net.ipv6.conf.all.forwarding=1 \
+        && onyx ${lib.getExe pkgs.tailscale} --socket=/var/lib/hydrascale/state/onyx/tailscaled.sock set --accept-dns=false --advertise-exit-node; then
+        echo "onyx: exit node enabled with Tailscale DNS disabled"
+        exit 0
       fi
       sleep 1
     done
+    echo "onyx: exit node configuration did not apply" >&2
   '';
 
   beszel.hub.enable = true;

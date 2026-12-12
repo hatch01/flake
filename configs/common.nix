@@ -191,6 +191,7 @@ in
             patches = (old.patches or [ ]) ++ [
               ../patches/hydrascale-hosts-bare-names.patch
               ../patches/hydrascale-publish-dst-local.patch
+              ../patches/hydrascale-skip-dns-refresh.patch
             ];
           });
           # Follow system light/dark theme in `zellij terminal` via XDG Desktop Portal

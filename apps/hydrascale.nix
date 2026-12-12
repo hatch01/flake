@@ -31,12 +31,15 @@ let
   localPorts = publishedPorts ++ optional config.headscale.enable "tcp/443";
 
   defaultTailnets = [
-    {
-      id = "onyx";
-      control_url = "https://${config.headscale.domain}";
-      host_access = true;
-      publish = publishedPorts;
-    }
+    (
+      {
+        id = "onyx";
+        control_url = "https://${config.headscale.domain}";
+        host_access = true;
+        publish = publishedPorts;
+      }
+      // lib.optionalAttrs cfg.onyxSkipDNSRefresh { skip_dns_refresh = true; }
+    )
     {
       id = "tailscale";
       host_access = true;
@@ -60,6 +63,8 @@ in
 {
   options.hydrascale = {
     enable = mkEnableOption "Hydrascale, a daemon that runs several Tailscale tailnets on one host";
+
+    onyxSkipDNSRefresh = mkEnableOption "skipping Hydrascale's automatic DNS refresh on the onyx tailnet";
 
     extraTailnets = mkOption {
       type = types.listOf settingsFormat.type;

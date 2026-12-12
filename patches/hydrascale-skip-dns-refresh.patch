@@ -1,0 +1,75 @@
+Subject: [PATCH] reconciler: allow opting out of the DNS refresh per tailnet
+
+The refresh ends by enabling Tailscale DNS, even if a tailnet deliberately
+disabled it. An exit node can use this opt-out to avoid sending DNS back to
+itself. Other tailnets keep the default refresh behavior.
+
+diff --git a/internal/config/config.go b/internal/config/config.go
+--- a/internal/config/config.go
++++ b/internal/config/config.go
+@@ -71,6 +71,9 @@ type Tailnet struct {
+ 	// the console reads. ValidatePublish holds the rules for an entry.
+ 	Publish []string `yaml:"publish,omitempty" json:"publish,omitempty"`
++	// SkipDNSRefresh leaves the saved accept-dns preference untouched on restart,
++	// instead of forcing it on by toggling it off and back on.
++	SkipDNSRefresh bool `yaml:"skip_dns_refresh,omitempty"`
+ }
+ 
+ // HostDNSConfig holds DNS configuration for host access.
+ type HostDNSConfig struct {
+diff --git a/internal/reconciler/reconciler.go b/internal/reconciler/reconciler.go
+--- a/internal/reconciler/reconciler.go
++++ b/internal/reconciler/reconciler.go
+@@ -551,13 +551,15 @@ func (r *Reconciler) Diff(desired map[string]config.Tailnet, actual map[string]*TailnetState) []Action {
+ 			// resolv.conf. Without this, dig @100.100.100.100 returns SERVFAIL
+ 			// for every query until someone manually runs `tailscale set`.
+ 			actions = append(actions, Action{Type: ActionStartDaemon, TailnetID: id, NsName: ns})
+-			r.setDNSRefreshPending(id, true)
+-			actions = append(actions, Action{Type: ActionRefreshDNS, TailnetID: id, NsName: ns})
++			r.setDNSRefreshPending(id, !desired[id].SkipDNSRefresh)
++			if !desired[id].SkipDNSRefresh {
++				actions = append(actions, Action{Type: ActionRefreshDNS, TailnetID: id, NsName: ns})
++			}
+ 		} else {
+ 			// The refresh runs only against a tailscaled in the Running state, and the
+ 			// process reports healthy before it reaches that state. A tailnet that still
+ 			// waits therefore keeps the action on this branch, until the refresh runs.
+-			if r.dnsRefreshWaits(id) {
++			if !desired[id].SkipDNSRefresh && r.dnsRefreshWaits(id) {
+ 				actions = append(actions, Action{Type: ActionRefreshDNS, TailnetID: id, NsName: ns})
+ 			}
+ 			// Daemon healthy, sync routes
+diff --git a/internal/reconciler/reconciler_test.go b/internal/reconciler/reconciler_test.go
+--- a/internal/reconciler/reconciler_test.go
++++ b/internal/reconciler/reconciler_test.go
+@@ -466,6 +466,30 @@ func TestDiff_UnhealthyDaemon(t *testing.T) {
+ 	}
+ }
+ 
++func TestDiff_SkipDNSRefresh(t *testing.T) {
++	cfgPath := writeTestConfig(t, "exit", "other")
++	r := newTestReconciler(cfgPath, newMockNS(), newMockDaemon(), newMockRouting())
++	desired, err := r.DesiredState()
++	if err != nil {
++		t.Fatal(err)
++	}
++	desired["exit"] = config.Tailnet{ID: "exit", SkipDNSRefresh: true}
++	actual := map[string]*TailnetState{
++		"exit":  {ID: "exit", NsName: "ns-exit", NsExists: true},
++		"other": {ID: "other", NsName: "ns-other", NsExists: true},
++	}
++	for _, healthy := range []bool{false, true} {
++		actual["exit"].DaemonHealthy = healthy
++		actual["other"].DaemonHealthy = healthy
++		r.setDNSRefreshPending("exit", true)
++		for _, action := range r.Diff(desired, actual) {
++			if action.Type == ActionRefreshDNS && action.TailnetID == "exit" {
++				t.Errorf("scheduled DNS refresh for opted-out tailnet (healthy=%v)", healthy)
++			}
++		}
++	}
++}
++
+ func TestApply_PartialFailure(t *testing.T) {
+ 	cfgPath := writeTestConfig(t, "ok", "fail")
+ 	ns := newMockNS()
