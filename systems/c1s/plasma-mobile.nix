@@ -5,6 +5,16 @@
   ...
 }:
 
+let
+  # hatch01/nixpkgs@c52f1c4b9ac1, until the pinned nixpkgs-patched includes it.
+  plasmaMobile = pkgs.kdePackages.plasma-mobile.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace envmanager/config.h \
+        --replace-fail /usr/share/applications/org.kde.plasma.keyboard.desktop \
+          ${pkgs.kdePackages.plasma-keyboard}/share/applications/org.kde.plasma.keyboard.desktop
+    '';
+  });
+in
 {
   options.c1s.desktop = lib.mkOption {
     type = lib.types.enum [
@@ -36,12 +46,12 @@
         user = "alice";
       };
       defaultSession = "plasma-mobile";
-      sessionPackages = [ pkgs.kdePackages.plasma-mobile ];
+      sessionPackages = [ plasmaMobile ];
     };
 
     environment.systemPackages = with pkgs.kdePackages; [
       bluez-qt # QML org.kde.bluezqt, requis par BluetoothInfo du shell mobile
-      plasma-mobile
+      plasmaMobile
       plasma-nano
       plasma-keyboard
       plasma-dialer
