@@ -1,4 +1,6 @@
-{ workstationApps ? true }:
+{
+  workstationApps ? true,
+}:
 {
   inputs,
   pkgs,
@@ -109,28 +111,31 @@ in
   ];
 
   environment = {
-    systemPackages = with pkgs; [
-      (catppuccin-kde.override {
-        flavour = [
-          "mocha"
-          "latte"
-        ];
-      })
-      catppuccin-cursors.mochaDark
-      wl-clipboard
-      pwvucontrol
-    ] ++ lib.optionals workstationApps [
-      kdePackages.partitionmanager
-      gnome-disk-utility
-      kdePackages.kpmcore
-      mesa-demos
-      appimage-run
-      ungoogled-chromium
-      tor-browser
-      sqlitebrowser
-      antares
-      kdePackages.yakuake
-      kdePackages.ktorrent
-    ];
+    systemPackages =
+      with pkgs;
+      [
+        (catppuccin-kde.override {
+          flavour = [
+            "mocha"
+            "latte"
+          ];
+        })
+        catppuccin-cursors.mochaDark
+        wl-clipboard
+        pwvucontrol
+      ]
+      ++ lib.optionals workstationApps [
+        kdePackages.partitionmanager
+        gnome-disk-utility
+        kdePackages.kpmcore
+        mesa-demos
+        appimage-run
+        ungoogled-chromium
+        tor-browser
+        sqlitebrowser
+        antares
+        kdePackages.yakuake
+        kdePackages.ktorrent
+      ];
   };
 }
