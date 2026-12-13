@@ -436,7 +436,7 @@ in
                   {
                     client_id = "headplane";
                     client_name = "Headplane";
-                    client_secret = "$pbkdf2-sha512$310000$uWi9yYhorV2Im3AZsS1yuQ$7Syte8I5LhSoBKVJcvBIedDABcm4hr6SD/x.392AP8xml2.p6UKyZTnzU0Wi3eDzb3SdYSfLiYGpXqVCzzIw2A";
+                    client_secret = "$pbkdf2-sha512$310000$M865AWikzfUqMNYzFevWVw$XIVKRGWiZeCEeLknDJhkmU2j3JPeUYLuTkeC7z3U2H3iqrNH4qVQDN3aHaU/bFEVT316OBAtqJTFyyNtGmUwog";
                     public = false;
                     authorization_policy = "admin_only";
                     require_pkce = true;
@@ -489,7 +489,7 @@ in
                       {
                         client_id = "lasuite-meet";
                         client_name = "La Suite Meet";
-                        client_secret = "$pbkdf2-sha512$310000$wiWmUpkqp7.ri1wDOeav2g$k2XWSwhykbh4seC4cuLQa6rWtF0d2XmRH1KV4aj8dHolfv865foQJ4LoVmjZqQjNKWsAOfL9l2By4F3HcRMyHA";
+                        client_secret = "$pbkdf2-sha512$310000$7M3bOVoNRlTY98VE0BGzNA$3m4ZxAULlAbwKLcSMoI3wlzbC9a/mG1DqGj5.BmjMQmIxI/QtNXkI96KXPYaY.KomOhLqHkBvk6Fj6ZsCenAMw";
                         public = false;
                         authorization_policy = "two_factor";
                         consent_mode = "explicit";
