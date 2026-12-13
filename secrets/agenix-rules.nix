@@ -51,6 +51,9 @@ let
     // defineSecrets "lotus" [
       "rootPassword"
     ]
+    // defineSecrets "lavande" [
+      "rootPassword"
+    ]
     // defineSecrets "jonquille" [
       "rootPassword"
 
