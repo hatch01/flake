@@ -74,12 +74,12 @@ let
     ];
 
   server = stable: [ ../configs/server.nix ] ++ (nixos stable);
-  desktop = stable: [ ../configs/desktop.nix ] ++ (nixos stable);
+  desktop = desktopOptions: stable: [ (import ../configs/desktop.nix desktopOptions) ] ++ (nixos stable);
 
   standardSystems = mkSystem {
     tulipe = {
       system = "x86_64-linux";
-      modules = desktop;
+      modules = desktop { };
       specialArgs = { inherit inputs; };
     };
     lotus = {
@@ -109,7 +109,7 @@ let
       system = "aarch64-linux";
       username = "alice";
       mobileDevice = "samsung-c1s";
-      modules = desktop;
+      modules = desktop { workstationApps = false; };
     };
   };
 in
