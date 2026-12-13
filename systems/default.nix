@@ -25,16 +25,19 @@ let
       in
       (if isStable then inputs.nixpkgs-stable else inputs.nixpkgs).lib.nixosSystem {
         system = value.system;
-        modules = mobileModules ++ (value.modules isStable) ++ [
-          ./${name}
-          ./${name}/hardware-configuration.nix
-          {
-            config.networking = {
-              hostName = name;
-              domain = name;
-            };
-          }
-        ];
+        modules =
+          mobileModules
+          ++ (value.modules isStable)
+          ++ [
+            ./${name}
+            ./${name}/hardware-configuration.nix
+            {
+              config.networking = {
+                hostName = name;
+                domain = name;
+              };
+            }
+          ];
         specialArgs = rec {
           inherit
             inputs
@@ -118,7 +121,8 @@ in
     lib.optionalAttrs (system == "aarch64-linux") {
       packages = {
         c1s-image = standardSystems.nixosConfigurations.lavande.config.mobile.outputs.default;
-        c1s-boot-image = standardSystems.nixosConfigurations.lavande.config.mobile.outputs.android.android-bootimg;
+        c1s-boot-image =
+          standardSystems.nixosConfigurations.lavande.config.mobile.outputs.android.android-bootimg;
       };
     };
 }
