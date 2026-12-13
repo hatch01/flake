@@ -1,3 +1,4 @@
+{ workstationApps ? true }:
 {
   inputs,
   pkgs,
@@ -38,8 +39,9 @@ in
   jetbrains.enable = mkDefault false;
   vscode.enable = mkDefault true;
   neovim.enable = true;
-  neovim.nvchad.enable = true;
-  zshConfig.enableFull = true;
+  neovim.nvchad.enable = workstationApps;
+  zshConfig.enableFull = workstationApps;
+  hma.programs.zellij.enable = lib.mkIf (!workstationApps) (lib.mkForce false);
   yazi.enable = true;
 
   # office
@@ -52,7 +54,7 @@ in
   keepassxc.enable = mkDefault true;
   keepassxc.autostart = mkDefault true;
 
-  social.enable = mkDefault true;
+  social.enable = mkDefault workstationApps;
 
   espanso.enable = false;
   homebank.enable = mkDefault true;
@@ -64,7 +66,7 @@ in
   multimedia.enable = mkDefault true;
   multimedia.editing.enable = mkDefault true;
   multimedia.audio.enable = mkDefault true;
-  thunderbird.enable = mkDefault true;
+  thunderbird.enable = mkDefault workstationApps;
   # ollama.enable = mkDefault true;
 
   gaming.enable = mkDefault true;
@@ -79,9 +81,9 @@ in
   # winetools.enable = false # enabled by default if gaming.enable is true
   # heroic.enable = false # enabled by default if gaming.enable is true
 
-  basic-tools.enable = mkDefault true;
-  bitcoin.client.enable = mkDefault true;
-  office.enable = mkDefault true;
+  basic-tools.enable = mkDefault workstationApps;
+  bitcoin.client.enable = mkDefault workstationApps;
+  office.enable = mkDefault workstationApps;
   yubikey.enable = mkDefault true;
 
   home-manager.sharedModules = with inputs; [ plasma-manager.homeModules.plasma-manager ];
@@ -116,6 +118,9 @@ in
         ];
       })
       catppuccin-cursors.mochaDark
+      wl-clipboard
+      pwvucontrol
+    ] ++ lib.optionals workstationApps [
       kdePackages.partitionmanager
       gnome-disk-utility
       kdePackages.kpmcore
@@ -127,8 +132,6 @@ in
       antares
       kdePackages.yakuake
       kdePackages.ktorrent
-      wl-clipboard
-      pwvucontrol
     ];
   };
 }
