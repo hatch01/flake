@@ -1,4 +1,11 @@
-{ config, inputs, lib, pkgs, mkSecrets, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  mkSecrets,
+  ...
+}:
 
 let
   inherit (inputs) vibeos-nix;
@@ -321,7 +328,9 @@ in
 
   # Le téléphone hérite de configs/desktop.nix, en désactivant les composants
   # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
-  age.secrets = lib.mkForce (mkSecrets { rootPassword = { }; });
+  age.secrets = lib.mkForce (mkSecrets {
+    rootPassword = { };
+  });
   disabledModules = [ ../../configs/wifi.nix ];
   programs.msmtp.enable = false;
   programs.firefox.enable = lib.mkForce false;

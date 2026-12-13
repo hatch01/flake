@@ -11,6 +11,10 @@
     priority = 100;
   };
   swapDevices = [
-    { device = "/var/lib/c1s-swapfile"; size = 4096; priority = 10; }
+    {
+      device = "/var/lib/c1s-swapfile";
+      size = 4096;
+      priority = 10;
+    }
   ];
 }
