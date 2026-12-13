@@ -40,7 +40,7 @@ in
 
     nix = {
       # package = pkgs.lix;
-      extraOptions = ''
+      extraOptions = lib.optionalString (config.age.secrets ? githubToken) ''
         !include ${config.age.secrets.githubToken.path}
       '';
       channel.enable = false;

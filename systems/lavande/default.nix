@@ -1,7 +1,8 @@
-{ vibeosNix }:
-{ lib, pkgs, ... }:
+{ config, inputs, lib, pkgs, mkSecrets, ... }:
 
 let
+  inherit (inputs) vibeos-nix;
+  vibeosNix = vibeos-nix;
   # VibeOS (GNOME 51) : module + overlay mutter, épinglés par le flake
   # (github.com/pulpoff/vibeos, miroir forge.onyx.ovh/eymeric/vibeos-nix).
   mobileAppLaunchers = import ./mobile-app-launchers.nix { inherit pkgs; };
@@ -316,9 +317,36 @@ in
     ./power-monitoring.nix
   ];
 
-  networking.hostName = "c1s";
   hardware.bluetooth.enable = true;
 
+  # Le téléphone hérite de configs/desktop.nix, en désactivant les composants
+  # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
+  age.secrets = lib.mkForce (mkSecrets { rootPassword = { }; });
+  disabledModules = [ ../../configs/wifi.nix ];
+  programs.msmtp.enable = false;
+  programs.firefox.enable = lib.mkForce false;
+  programs.nix-ld.enable = lib.mkForce false;
+  plasma.enable = lib.mkForce false;
+  keepassxc.enable = lib.mkForce false;
+  gaming.enable = lib.mkForce false;
+  multimedia.enable = lib.mkForce false;
+  multimedia.audio.enable = lib.mkForce false;
+  multimedia.editing.enable = lib.mkForce false;
+  vm.enable = lib.mkForce false;
+  dev.enable = lib.mkForce false;
+  dev.androidtools.enable = lib.mkForce false;
+  vscode.enable = lib.mkForce false;
+  libreoffice.enable = lib.mkForce false;
+  onlyofficeDesktopEditor.enable = lib.mkForce false;
+  ghostwriter.enable = lib.mkForce false;
+  homebank.enable = lib.mkForce false;
+  container.enable = lib.mkForce false;
+  container.distrobox.enable = lib.mkForce false;
+  yazi.enable = lib.mkForce false;
+  beszel.agent.enable = lib.mkForce false;
+  comin.enable = lib.mkForce false;
+  services.kmscon.enable = lib.mkForce false;
+  services.bootvine.enable = lib.mkForce false;
   zramSwap = {
     enable = true;
     memoryPercent = 100;
@@ -743,5 +771,5 @@ in
     };
   };
 
-  system.stateVersion = "26.11";
+  system.stateVersion = lib.mkForce "26.11";
 }

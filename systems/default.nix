@@ -4,7 +4,7 @@
   ...
 }:
 let
-  username = "eymeric";
+  defaultUsername = "eymeric";
   stateVersion = "24.05";
   base_domain_name = "onyx.ovh";
 
@@ -15,10 +15,17 @@ let
       name: value:
       let
         isStable = value.stable or false;
+        mobileModules = lib.optionals (value ? mobileDevice) [
+          {
+            imports = (import "${inputs.mobile-nixos}/modules/module-list.nix") ++ [
+              "${inputs.mobile-nixos}/devices/${value.mobileDevice}"
+            ];
+          }
+        ];
       in
       (if isStable then inputs.nixpkgs-stable else inputs.nixpkgs).lib.nixosSystem {
         system = value.system;
-        modules = (value.modules isStable) ++ [
+        modules = mobileModules ++ (value.modules isStable) ++ [
           ./${name}
           ./${name}/hardware-configuration.nix
           {
@@ -31,10 +38,10 @@ let
         specialArgs = rec {
           inherit
             inputs
-            username
             stateVersion
             base_domain_name
             ;
+          username = value.username or defaultUsername;
           mkSecrets = builtins.mapAttrs (
             secretName: secretValue:
             lib.removeAttrs secretValue [ "root" ]
@@ -95,27 +102,23 @@ let
       stable = true;
       specialArgs = { inherit inputs; };
     };
-  };
-
-  c1s = import "${inputs.mobile-nixos}/default.nix" {
-    device = "samsung-c1s";
-    system = "aarch64-linux";
-    configuration = import ./c1s {
-      vibeosNix = inputs.vibeos-nix;
+    lavande = {
+      system = "aarch64-linux";
+      username = "alice";
+      mobileDevice = "samsung-c1s";
+      modules = desktop;
     };
   };
 in
 {
-  flake.nixosConfigurations = standardSystems.nixosConfigurations // {
-    c1s = c1s.eval;
-  };
+  flake.nixosConfigurations = standardSystems.nixosConfigurations;
 
   perSystem =
     { system, ... }:
     lib.optionalAttrs (system == "aarch64-linux") {
       packages = {
-        c1s-image = c1s.outputs.default;
-        c1s-boot-image = c1s.outputs.android-bootimg;
+        c1s-image = standardSystems.nixosConfigurations.lavande.config.mobile.outputs.default;
+        c1s-boot-image = standardSystems.nixosConfigurations.lavande.config.mobile.outputs.android.android-bootimg;
       };
     };
 }

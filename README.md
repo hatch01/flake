@@ -1,14 +1,14 @@
 # Samsung c1s
 
-La configuration complète du Galaxy Note 20 5G se trouve dans `systems/c1s/`.
+Le Galaxy Note20 5G est l’hôte `lavande`. Sa configuration se trouve dans `systems/lavande/`.
 Le support matériel reste dans le dépôt voisin `../mobile-nixos`, importé comme
 input local du flake.
 
 ```console
 just c1s-image       # Images complètes dans result-c1s/
 just c1s-boot-image  # boot.img dans result-c1s-boot.img
-just build c1s       # Profil système
-just deploy c1s 172.16.42.1
+just build lavande   # Profil système
+just deploy lavande 172.16.42.1
 ```
 
 Après une modification de `mobile-nixos`, lancer `nix flake update mobile-nixos`
