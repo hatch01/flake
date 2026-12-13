@@ -39,9 +39,8 @@ in
   jetbrains.enable = mkDefault false;
   vscode.enable = mkDefault true;
   neovim.enable = true;
-  neovim.nvchad.enable = workstationApps;
+  neovim.nvchad.enable = true;
   zshConfig.enableFull = workstationApps;
-  hma.programs.zellij.enable = lib.mkIf (!workstationApps) (lib.mkForce false);
   yazi.enable = true;
 
   # office
