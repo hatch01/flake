@@ -300,7 +300,6 @@ in
             opacity = 0.8;
             blur = true;
             paste_keys = "Ctrl v";
-            copy_keys = "Ctrl c";
           };
         };
       };
