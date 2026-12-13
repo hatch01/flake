@@ -217,7 +217,12 @@ in
                   patches
                   patchFlags
                   ;
-                hash = "sha256-LBnGTuNiTfckwu1zyIWnN22bL8Rk8jqQmcIPyrKMReE=";
+                # nixpkgs-stable still ships 0.46.0, unstable ships 0.46.1.
+                hash =
+                  if lib.versionAtLeast old.version "0.46.1" then
+                    "sha256-LBnGTuNiTfckwu1zyIWnN22bL8Rk8jqQmcIPyrKMReE="
+                  else
+                    "sha256-oIO2I30d6dxKRwI8faYf+Nu/xTJaudVdV71TE05zB/U=";
               };
             }
           );
