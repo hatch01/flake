@@ -31,6 +31,15 @@
         "$(<"$battery/capacity")" "$((current * voltage / 1000000000))" \
         "$((current / 1000))" "$((voltage / 1000))" "$(<"$battery/temp")" \
         "$(<"$supplies/max77705-usbc/online")" "$(<"$supplies/max77705-wireless/online")"
+      for zone in /sys/class/thermal/thermal_zone*; do
+        case "$(<"$zone/type")" in
+          cpu-*-thermal|gpu-thermal)
+            if temperature=$(cat "$zone/temp" 2>/dev/null); then
+              printf 'thermal_zone=%s temp_mC=%s\n' "$(<"$zone/type")" "$temperature"
+            fi
+            ;;
+        esac
+      done
     '';
   };
   systemd.timers.c1s-battery-sample = {
