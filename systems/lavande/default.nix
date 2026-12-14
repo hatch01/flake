@@ -327,6 +327,15 @@ in
 
   hardware.bluetooth.enable = true;
 
+  # GNOME Calls n'est pas dans les caches pour aarch64 et ses tests lancent
+  # bwrap, qui ne peut pas créer de namespaces dans le sandbox de build
+  # (aarch64 émulé) : « Creating new namespace failed » au checkPhase.
+  nixpkgs.overlays = [
+    (_final: prev: {
+      calls = prev.calls.overrideAttrs { doCheck = false; };
+    })
+  ];
+
   # Le téléphone hérite de configs/desktop.nix, en désactivant les composants
   # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
   age.secrets = lib.mkForce (mkSecrets {
