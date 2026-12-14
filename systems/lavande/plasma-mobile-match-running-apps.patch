@@ -1,0 +1,161 @@
+diff --git a/components/windowplugin/windowutil.cpp b/components/windowplugin/windowutil.cpp
+index 51427e4..eecd79a 100644
+--- a/components/windowplugin/windowutil.cpp
++++ b/components/windowplugin/windowutil.cpp
+@@ -8,6 +8,7 @@
+ #include "windowutil.h"
+ 
+ #include <KApplicationTrader>
++#include <KService>
+ 
+ #include <QGuiApplication>
+ 
+@@ -246,6 +247,35 @@ void WindowUtil::forgetActiveWindow()
+     Q_EMIT hasCloseableActiveWindowChanged();
+ }
+ 
++// Map a Wayland app_id to the storage id of the application's desktop file.
++// Many apps ship a desktop file whose name differs from their app_id (case,
++// short name vs reverse DNS): an exact "<app_id>.desktop" lookup then misses
++// the running window, and tapping the icon launches a second instance instead
++// of activating the existing one.
++static QString storageIdForAppId(const QString &appId)
++{
++    const QString exact = appId + QStringLiteral(".desktop");
++    if (appId.isEmpty() || appId == QStringLiteral("org.kde.plasmashell") || KService::serviceByStorageId(exact)) {
++        return exact;
++    }
++
++    const auto services = KApplicationTrader::query([&appId, &exact](const KService::Ptr &service) {
++        if (service->exec().isEmpty()) {
++            return false;
++        }
++        if (service->desktopEntryName().compare(appId, Qt::CaseInsensitive) == 0) {
++            return true;
++        }
++        if (service->property<QString>(QStringLiteral("StartupWMClass")).compare(appId, Qt::CaseInsensitive) == 0) {
++            return true;
++        }
++        const auto renamedFrom = service->property<QStringList>(QStringLiteral("X-Flatpak-RenamedFrom"));
++        return renamedFrom.contains(appId, Qt::CaseInsensitive) || renamedFrom.contains(exact, Qt::CaseInsensitive);
++    });
++
++    return services.isEmpty() ? exact : services.first()->storageId();
++}
++
+ QList<KWayland::Client::PlasmaWindow *> WindowUtil::windowsFromStorageId(const QString &storageId) const
+ {
+     if (!m_windows.contains(storageId)) {
+@@ -256,7 +286,7 @@ QList<KWayland::Client::PlasmaWindow *> WindowUtil::windowsFromStorageId(const Q
+ 
+ void WindowUtil::windowCreatedSlot(KWayland::Client::PlasmaWindow *window)
+ {
+-    QString storageId = window->appId() + QStringLiteral(".desktop");
++    QString storageId = storageIdForAppId(window->appId());
+ 
+     // ignore empty windows
+     if (storageId == ".desktop" || storageId == "org.kde.plasmashell.desktop") {
+diff --git a/containments/homescreens/folio/windowlistener.cpp b/containments/homescreens/folio/windowlistener.cpp
+index 318e6e6..0eae07c 100644
+--- a/containments/homescreens/folio/windowlistener.cpp
++++ b/containments/homescreens/folio/windowlistener.cpp
+@@ -3,6 +3,38 @@
+ 
+ #include "windowlistener.h"
+ 
++#include <KApplicationTrader>
++#include <KService>
++
++// Map a Wayland app_id to the storage id of the application's desktop file.
++// Many apps ship a desktop file whose name differs from their app_id (case,
++// short name vs reverse DNS): an exact "<app_id>.desktop" lookup then misses
++// the running window, and tapping the icon launches a second instance instead
++// of activating the existing one.
++static QString storageIdForAppId(const QString &appId)
++{
++    const QString exact = appId + QStringLiteral(".desktop");
++    if (appId.isEmpty() || appId == QStringLiteral("org.kde.plasmashell") || KService::serviceByStorageId(exact)) {
++        return exact;
++    }
++
++    const auto services = KApplicationTrader::query([&appId, &exact](const KService::Ptr &service) {
++        if (service->exec().isEmpty()) {
++            return false;
++        }
++        if (service->desktopEntryName().compare(appId, Qt::CaseInsensitive) == 0) {
++            return true;
++        }
++        if (service->property<QString>(QStringLiteral("StartupWMClass")).compare(appId, Qt::CaseInsensitive) == 0) {
++            return true;
++        }
++        const auto renamedFrom = service->property<QStringList>(QStringLiteral("X-Flatpak-RenamedFrom"));
++        return renamedFrom.contains(appId, Qt::CaseInsensitive) || renamedFrom.contains(exact, Qt::CaseInsensitive);
++    });
++
++    return services.isEmpty() ? exact : services.first()->storageId();
++}
++
+ WindowListener::WindowListener(QObject *parent)
+     : QObject{parent}
+ {
+@@ -40,7 +72,7 @@ QList<KWayland::Client::PlasmaWindow *> WindowListener::windowsFromStorageId(QSt
+ 
+ void WindowListener::windowCreated(KWayland::Client::PlasmaWindow *window)
+ {
+-    QString storageId = window->appId() + QStringLiteral(".desktop");
++    QString storageId = storageIdForAppId(window->appId());
+ 
+     // ignore empty windows
+     if (storageId == ".desktop" || storageId == "org.kde.plasmashell.desktop") {
+diff --git a/containments/homescreens/halcyon/windowlistener.cpp b/containments/homescreens/halcyon/windowlistener.cpp
+index 318e6e6..0eae07c 100644
+--- a/containments/homescreens/halcyon/windowlistener.cpp
++++ b/containments/homescreens/halcyon/windowlistener.cpp
+@@ -3,6 +3,38 @@
+ 
+ #include "windowlistener.h"
+ 
++#include <KApplicationTrader>
++#include <KService>
++
++// Map a Wayland app_id to the storage id of the application's desktop file.
++// Many apps ship a desktop file whose name differs from their app_id (case,
++// short name vs reverse DNS): an exact "<app_id>.desktop" lookup then misses
++// the running window, and tapping the icon launches a second instance instead
++// of activating the existing one.
++static QString storageIdForAppId(const QString &appId)
++{
++    const QString exact = appId + QStringLiteral(".desktop");
++    if (appId.isEmpty() || appId == QStringLiteral("org.kde.plasmashell") || KService::serviceByStorageId(exact)) {
++        return exact;
++    }
++
++    const auto services = KApplicationTrader::query([&appId, &exact](const KService::Ptr &service) {
++        if (service->exec().isEmpty()) {
++            return false;
++        }
++        if (service->desktopEntryName().compare(appId, Qt::CaseInsensitive) == 0) {
++            return true;
++        }
++        if (service->property<QString>(QStringLiteral("StartupWMClass")).compare(appId, Qt::CaseInsensitive) == 0) {
++            return true;
++        }
++        const auto renamedFrom = service->property<QStringList>(QStringLiteral("X-Flatpak-RenamedFrom"));
++        return renamedFrom.contains(appId, Qt::CaseInsensitive) || renamedFrom.contains(exact, Qt::CaseInsensitive);
++    });
++
++    return services.isEmpty() ? exact : services.first()->storageId();
++}
++
+ WindowListener::WindowListener(QObject *parent)
+     : QObject{parent}
+ {
+@@ -40,7 +72,7 @@ QList<KWayland::Client::PlasmaWindow *> WindowListener::windowsFromStorageId(QSt
+ 
+ void WindowListener::windowCreated(KWayland::Client::PlasmaWindow *window)
+ {
+-    QString storageId = window->appId() + QStringLiteral(".desktop");
++    QString storageId = storageIdForAppId(window->appId());
+ 
+     // ignore empty windows
+     if (storageId == ".desktop" || storageId == "org.kde.plasmashell.desktop") {

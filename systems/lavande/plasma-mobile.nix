@@ -8,6 +8,12 @@
 let
   # hatch01/nixpkgs@c52f1c4b9ac1, until the pinned nixpkgs-patched includes it.
   plasmaMobile = pkgs.kdePackages.plasma-mobile.overrideAttrs (old: {
+    # Match running windows to launchers through their desktop file (case,
+    # StartupWMClass, X-Flatpak-RenamedFrom), not only "<app_id>.desktop":
+    # otherwise tapping the icon of an app whose app_id differs from its
+    # desktop file name starts a second instance (13-12: two FluffyChat
+    # instances fighting over their SQLite database, ~7 W for 1 h 45).
+    patches = (old.patches or [ ]) ++ [ ./plasma-mobile-match-running-apps.patch ];
     postPatch = (old.postPatch or "") + ''
       substituteInPlace envmanager/config.h \
         --replace-fail /usr/share/applications/org.kde.plasma.keyboard.desktop \
