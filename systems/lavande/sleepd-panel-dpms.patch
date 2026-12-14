@@ -1,0 +1,105 @@
+diff --git a/image/sleepd/sleepd.c b/image/sleepd/sleepd.c
+index 4930c6a..8b10bc9 100644
+--- a/image/sleepd/sleepd.c
++++ b/image/sleepd/sleepd.c
+@@ -129,6 +129,7 @@ static struct {
+ 	GDBusConnection *sess;
+ 	uid_t sess_uid;
+ 	guint ss_watch, ss_sub;
++	gboolean ss_present;	/* org.gnome.ScreenSaver is on the session bus */
+ 	gboolean screen_off;	/* its screen saver is active */
+ 	gboolean shutdown;	/* a shutdown or reboot has begun: no more sleeps */
+ 
+@@ -150,6 +151,7 @@ static struct {
+ } d = { .aod_fd = -1 };
+ 
+ static void try_sleep (void);
++static int panel_dpms (void);
+ 
+ static void
+ schedule (guint ms)
+@@ -235,6 +237,7 @@ on_get_active (GObject *src, GAsyncResult *res, gpointer data)
+ static void
+ on_ss_appeared (GDBusConnection *c, const char *name, const char *owner, gpointer data)
+ {
++	d.ss_present = TRUE;
+ 	g_dbus_connection_call (c, "org.gnome.ScreenSaver", "/org/gnome/ScreenSaver", "org.gnome.ScreenSaver", "GetActive",
+ 				NULL, G_VARIANT_TYPE ("(b)"), G_DBUS_CALL_FLAGS_NONE, 2000, NULL, on_get_active, NULL);
+ }
+@@ -242,8 +245,22 @@ on_ss_appeared (GDBusConnection *c, const char *name, const char *owner, gpointe
+ static void
+ on_ss_vanished (GDBusConnection *c, const char *name, gpointer data)
+ {
+-	/* no shell: nobody knows the screen is off */
+-	set_screen_off (FALSE);
++	d.ss_present = FALSE;
++	/* no GNOME screen saver (Plasma Mobile, ...): the panel's DPMS says, see screen_from_panel */
++	set_screen_off (panel_dpms () == 0);
++}
++
++/* A session without org.gnome.ScreenSaver (KWin/Plasma Mobile): follow the
++ * built-in panel's DPMS instead, polled every poll seconds and read again
++ * right before each sleep, so a screen that came on is never put to sleep. */
++static void
++screen_from_panel (void)
++{
++	if (!d.sess || d.ss_present)
++		return;
++	int dpms = panel_dpms ();
++	if (dpms >= 0)
++		set_screen_off (dpms == 0);
+ }
+ 
+ static void
+@@ -255,6 +272,7 @@ session_drop (void)
+ 	if (d.ss_sub)
+ 		g_dbus_connection_signal_unsubscribe (d.sess, d.ss_sub);
+ 	d.ss_sub = 0;
++	d.ss_present = FALSE;
+ 	g_clear_object (&d.sess);
+ 	set_screen_off (FALSE);
+ }
+@@ -321,8 +339,10 @@ static gboolean
+ session_check (gpointer data)
+ {
+ 	uid_t uid = active_uid ();
+-	if (d.sess && uid == d.sess_uid)
++	if (d.sess && uid == d.sess_uid) {
++		screen_from_panel ();
+ 		return G_SOURCE_CONTINUE;
++	}
+ 	session_drop ();
+ 	if (uid == (uid_t)-1)
+ 		return G_SOURCE_CONTINUE;
+@@ -563,6 +583,23 @@ aod_showing (void)
+ 	return on;
+ }
+ 
++/* the built-in panel's DPMS: 1 on, 0 off, -1 no such panel */
++static int
++panel_dpms (void)
++{
++	glob_t g;
++	int state = -1;
++	if (glob ("/sys/class/drm/card*-DSI-*/dpms", 0, NULL, &g))
++		return -1;
++	for (size_t i = 0; i < g.gl_pathc && state != 1; i++) {
++		g_autofree char *s = NULL;
++		if (g_file_get_contents (g.gl_pathv[i], &s, NULL, NULL))
++			state = g_str_has_prefix (s, "On") ? 1 : 0;
++	}
++	globfree (&g);
++	return state;
++}
++
+ /* the panel draws and ticks the clock itself */
+ static gboolean
+ panel_clock (void)
+@@ -947,6 +984,7 @@ try_sleep (void)
+ 		d.until = 0;
+ 		d.enabled = FALSE;
+ 	}
++	screen_from_panel ();
+ 	if (!d.enabled || d.busy || !d.screen_off || d.shutdown)
+ 		return;
+ 	gint64 now = g_get_monotonic_time ();

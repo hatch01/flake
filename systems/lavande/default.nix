@@ -322,6 +322,7 @@ in
     ./phosh/configuration.nix
     ./plasma-mobile.nix
     ./power-monitoring.nix
+    ./sleep.nix
   ];
 
   hardware.bluetooth.enable = true;
@@ -762,11 +763,10 @@ in
       # ne PAS activer vibeos.callAudio.exynos ici — les deux services
       # veulent le nom org.mobian_project.CallAudio.
 
-      # suspend écran-off + réveils AOD : variante r8s (S20 FE, même
-      # Exynos 990, s2idle only). NB : r8s n'a pas d'IRQ Wi-Fi (ath11k),
-      # le c1s en brcmfmac pourrait préférer la s10e (brcmf_host_wake)
-      # ou une conf dédiée — à trancher quand s2idle marche (TODO §4).
-      vibeos.sleepd.enable = true;
+      # La veille écran-off est assurée pour tous les DE par c1s-sleepd
+      # (./sleep.nix : sleepd VibeOS + décrochage brcmfmac) : pas de
+      # second démon r8s-sleepd ici.
+      vibeos.sleepd.enable = false;
     };
   };
 
