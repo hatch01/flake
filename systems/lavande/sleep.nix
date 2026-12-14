@@ -115,13 +115,28 @@ let
     esac
   '';
 
+  # KWin turns the panel back on at any input: screen off, a touch in the
+  # pocket during the few seconds awake after a modem wake lit it up and kept
+  # it on the lock screen (14-12: 7 min, no power key). The kernel inhibits
+  # the touchscreen and the pen while the screen is off; the power key stays.
+  touchHook = pkgs.writeShellScript "c1s-sleep-touch" ''
+    export PATH=${pkgs.coreutils}/bin
+    for dev in /sys/class/input/input*; do
+      case "$(cat "$dev/name" 2>/dev/null)" in
+        s6sy761 | "Wacom W9020 Digitizer") echo "$1" > "$dev/inhibited" ;;
+      esac
+    done
+  '';
+
   sleepHook = pkgs.writeShellScript "c1s-sleep-hook" ''
     case "''${1:-}" in
       before)
+        ${touchHook} 1
         ${wifiHook} before
         ${doze} start
         ;;
       after)
+        ${touchHook} 0
         ${doze} stop
         ${wifiHook} after
         ;;
