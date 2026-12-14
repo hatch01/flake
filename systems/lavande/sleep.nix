@@ -178,6 +178,30 @@ in
     };
   };
 
+  # On a computer's USB port (SDP/CDP, not a wall charger's DCP), stay awake:
+  # each sleep drops the USB gadget, and the computer saw the phone go and
+  # come back with every modem wake. sleepd honours logind's sleep inhibitors;
+  # udev re-evaluates the condition when the cable or its role changes.
+  systemd.services.c1s-usb-host-awake = {
+    description = "Stay awake while a computer is on the USB port";
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/sys/class/power_supply/max77705-usbc";
+    serviceConfig = {
+      ExecCondition = pkgs.writeShellScript "c1s-usb-host" ''
+        p=/sys/class/power_supply/max77705-usbc
+        [ "$(cat $p/online)" = 1 ] || exit 1
+        case "$(cat $p/usb_type)" in
+          *"[SDP]"* | *"[CDP]"*) exit 0 ;;
+        esac
+        exit 1
+      '';
+      ExecStart = "${pkgs.systemd}/bin/systemd-inhibit --what=sleep --who=usb-host --why='a computer is on the USB port' ${pkgs.coreutils}/bin/sleep infinity";
+    };
+  };
+  services.udev.extraRules = ''
+    SUBSYSTEM=="power_supply", KERNEL=="max77705-usbc", ACTION=="change", RUN+="${pkgs.systemd}/bin/systemctl restart --no-block c1s-usb-host-awake.service"
+  '';
+
   systemd.timers.c1s-doze-sync = {
     description = "Thaw the dozing apps every 15 min";
     timerConfig = {
