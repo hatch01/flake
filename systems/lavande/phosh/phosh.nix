@@ -23,15 +23,15 @@
     group = "users";
   };
 
-  programs.calls.enable = true;
+  # Under Plasma Mobile, plasma-dialer answers calls: the GNOME Calls daemon
+  # (autostarted by programs.calls) rang and picked up alongside it.
+  programs.calls.enable = config.c1s.desktop != "plasma-mobile";
 
-  environment.systemPackages = with pkgs; [
-    # Disabled since it uses `olm` which was marked insecure.
-    #chatty              # IM and SMS
+  # Megapixels has no configuration for the c1s cameras: Snapshot replaces it.
+  environment.systemPackages = lib.optionals (config.c1s.desktop != "plasma-mobile") (with pkgs; [
     epiphany # Web browser
     gnome-console # Terminal
-    megapixels # Camera
-  ];
+  ]);
 
   hardware.sensor.iio.enable = true;
 

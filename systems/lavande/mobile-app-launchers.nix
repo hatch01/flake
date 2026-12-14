@@ -23,7 +23,14 @@ pkgs.symlinkJoin {
     onyx
     onyxDesktop
   ];
+  nativeBuildInputs = [ pkgs.makeWrapper ];
   postBuild = ''
+    # FluffyChat draws a GTK3 header bar on Wayland unless GTK_CSD is set to
+    # something other than 1 (upstream's own switch in linux/my_application.cc):
+    # without it the window gets no extra title bar under Plasma Mobile or Phosh.
+    rm "$out/bin/fluffychat"
+    makeWrapper ${pkgs.fluffychat}/bin/fluffychat "$out/bin/fluffychat" --set GTK_CSD 0
+
     mobileDesktop() {
       local file="$out/share/applications/$1" program="$2"
       local source="$(readlink -f "$file")"

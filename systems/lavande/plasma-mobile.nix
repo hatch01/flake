@@ -3,6 +3,7 @@
   lib,
   pkgs,
   username,
+  libcameraC1s,
   ...
 }:
 
@@ -56,17 +57,75 @@ in
       sessionPackages = [ plasmaMobile ];
     };
 
+    # Baloo indexes every file the user owns: a desktop search nobody uses on
+    # the phone, run for nothing on the battery.
+    environment.etc."xdg/baloofilerc".text = ''
+      [Basic Settings]
+      Indexing-Enabled=false
+    '';
+
+    # Spacebar takes SMS and MMS through the telephony daemon of plasma-dialer:
+    # mmsd-tng, there for Chatty, would consume the MMS notifications first.
+    systemd.user.services.mmsd.wantedBy = lib.mkForce [ ];
+
+    # Apps KDE (Kirigami, pensées mobile) : la liste GTK de default.nix ne sert
+    # qu'à Phosh et VibeOS.
     environment.systemPackages = with pkgs.kdePackages; [
       bluez-qt # QML org.kde.bluezqt, requis par BluetoothInfo du shell mobile
       plasmaMobile
       plasma-nano
       plasma-keyboard
-      plasma-dialer
-      qmlkonsole
-      kalk
-      kclock
-      kweather
-      angelfish
+      # Téléphone & PIM
+      plasma-dialer # Appels
+      spacebar # SMS/MMS
+      plasma-phonebook # Contacts
+      merkuro # Agenda, tâches, contacts (Akonadi)
+      kclock # Réveils, minuteurs, chronomètre
+      kweather # Météo
+      kalk # Calculatrice
+      francis # Minuteur Pomodoro
+      # Transports
+      itinerary # Billets, réservations et trajets
+      ktrip # Horaires des transports en commun
+      # Web, notes & lecture
+      angelfish # Navigateur
+      qmlkonsole # Terminal
+      marknote # Notes Markdown
+      alligator # Lecteur RSS
+      kasts # Podcasts (sync Nextcloud / gPodder)
+      okular # Visionneuse PDF/documents
+      # Musique, vidéo & photos
+      elisa # Lecteur de musique
+      audiotube # YouTube Music
+      plasmatube # YouTube / PeerTube
+      dragon # Lecteur vidéo simple
+      krecorder # Dictaphone
+      koko # Galerie photo
+      spectacle # Captures et enregistrements d'écran
+      # Appareil photo Plasma Mobile sur libcamera direct : ISO, temps d'exposition, EV, balance des blancs
+      # libcamera 0.8 renamed CameraLocation* to Location*. The patch sends what the
+      # settings promise (ISO, white balance, contrast, saturation were a TODO) and the
+      # Manual modes libcamera 0.8 needs for exposure time and gain to apply.
+      ((plasma-camera.override { libcamera = libcameraC1s; }).overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./plasma-camera-apply-settings.patch ];
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/plasmacamera.cpp \
+            --replace-fail properties::CameraLocation properties::Location
+        '';
+      }))
+      # Sécurité & QR
+      keysmith # Codes 2FA TOTP/HOTP
+      qrca # Scanner de QR codes
+      # Fichiers & système
+      dolphin # Gestionnaire de fichiers
+      ark # Archives
+      filelight # Utilisation du disque
+      plasma-systemmonitor # Moniteur système
+      # Jeux
+      kmahjongg # Mahjong solitaire
+      ksudoku # Sudoku
+      kmines # Démineur
+      kpat # Solitaires
     ];
   };
 }

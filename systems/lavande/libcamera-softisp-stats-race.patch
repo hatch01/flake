@@ -1,0 +1,21 @@
+diff -ru a/src/ipa/softisp/softisp.cpp b/src/ipa/softisp/softisp.cpp
+--- a/src/ipa/softisp/softisp.cpp	2026-12-14 22:25:19.549450720 +0100
++++ b/src/ipa/softisp/softisp.cpp	2026-12-14 22:25:19.571598287 +0100
+@@ -245,6 +245,17 @@
+ {
+ 	IPAFrameContext &frameContext = context_.frameContexts.get(frame);
+ 
++	/*
++	 * Stats can land while the camera stops or right after a restart, for
++	 * a frame DelayedControls holds no sensor values for: the empty values
++	 * would abort in ControlValue::get(). Complete the frame without AGC.
++	 */
++	if (sensorControls.get(V4L2_CID_EXPOSURE).type() != ControlTypeInteger32 ||
++	    sensorControls.get(V4L2_CID_ANALOGUE_GAIN).type() != ControlTypeInteger32) {
++		metadataReady.emit(frame, ControlList(controls::controls));
++		return;
++	}
++
+ 	std::tie(frameContext.sensor.exposure, frameContext.sensor.gain) =
+ 		agc::extractControls(sensorControls, context_.camHelper.get());
+ 

@@ -19,6 +19,8 @@ let
   libcameraC1s = pkgs.libcamera.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./libcamera-exynos990-csis.patch
+      # Plasma Camera aborted in the SoftISP IPA when switching cameras.
+      ./libcamera-softisp-stats-race.patch
     ];
   });
 
@@ -328,6 +330,35 @@ let
       exec ${pkgs.systemd}/bin/systemd-run --no-block --collect --unit="$UNIT" ${c1sApplyDesktop} "$SWITCH_BIN" "$LABEL"
     fi
   '';
+  # Front end graphique de c1s-switch-de, avec son entrée de menu
+  c1sDesktopSwitcher = pkgs.stdenvNoCC.mkDerivation {
+    pname = "c1s-desktop-switcher";
+    version = "0.1.0";
+    dontUnpack = true;
+    nativeBuildInputs = with pkgs; [ wrapGAppsHook4 gobject-introspection copyDesktopItems ];
+    buildInputs = with pkgs; [ gtk4 libadwaita ];
+    desktopItems = [
+      (pkgs.makeDesktopItem {
+        name = "c1s-desktop-switcher";
+        desktopName = "Changer de bureau";
+        genericName = "Environnement de bureau";
+        comment = "Basculer entre Plasma Mobile, Phosh et VibeOS";
+        exec = "c1s-desktop-switcher";
+        icon = "preferences-desktop";
+        categories = [ "Settings" "System" ];
+        keywords = [ "bureau" "session" "plasma" "phosh" "gnome" "vibeos" ];
+        extraConfig."X-Purism-FormFactor" = "Workstation;Mobile;";
+      })
+    ];
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 ${./c1s-desktop-switcher.py} $out/bin/c1s-desktop-switcher
+      substituteInPlace $out/bin/c1s-desktop-switcher \
+        --replace-fail "#!/usr/bin/env python3" "#!${pkgs.python3.withPackages (p: [ p.pygobject3 ])}/bin/python3" \
+        --replace-fail 'SWITCH = "c1s-switch-de"' 'SWITCH = "${c1sSwitchDe}/bin/c1s-switch-de"'
+      runHook postInstall
+    '';
+  };
 in
 {
   imports = [
@@ -336,6 +367,9 @@ in
     ./power-monitoring.nix
     ./sleep.nix
   ];
+
+  # libcamera patchée pour les caméras c1s, aussi pour plasma-mobile.nix (Plasma Camera)
+  _module.args.libcameraC1s = libcameraC1s;
 
   hardware.bluetooth.enable = true;
 
@@ -516,7 +550,8 @@ in
   };
   programs.kdeconnect = {
     enable = true; # Ouvre les ports 1714-1764 TCP/UDP
-    package = lib.mkDefault pkgs.valent; # Valent (client KDE Connect GTK4/Libadwaita)
+    # KDE Connect sous Plasma, Valent (client GTK4/Libadwaita) sous Phosh et VibeOS
+    package = lib.mkDefault (if config.c1s.desktop == "plasma-mobile" then pkgs.kdePackages.kdeconnect-kde else pkgs.valent);
   };
 
   # Flatpak + dépôt Flathub + unité D-Bus/systemd pour Bazaar (boutique d'apps Phosh)
@@ -561,30 +596,90 @@ in
     vibeos = "c1s-switch-de vibeos";
   };
 
-  # Batch d'applications mobile-friendly (+ OpenVélo'v) :
-  # un paquet par ligne par catégorie pour commenter/supprimer facilement après test.
   # Flutter's Linux engine also scans /usr/share/fonts directly. Fontconfig
   # alone works for GTK but leaves ordinary text blank in Onyx and FluffyChat.
   systemd.tmpfiles.rules = [
     "L /usr/share/fonts - - - - ${pkgs.dejavu_fonts}/share/fonts/truetype"
   ];
 
+  # Apps de chaque bureau : KDE sous Plasma Mobile, GTK/Libadwaita sous Phosh
+  # et VibeOS ; la liste commune ne garde que ce qui n'a pas d'équivalent natif
+  # (ou n'appartient à aucun des deux). Plasma Mobile : plasma-mobile.nix.
   environment.systemPackages = [
     c1sSwitchDe # Bascule de DE (alias phosh/gnome/lomiri/plasma/vibeos/de)
-    phoshTour # Visite guidée Phosh (phosh.mobi)
-    pfsOpen # Open File (explorateur de fichiers mobile Phosh)
+    c1sDesktopSwitcher # Même bascule de DE, en appli graphique (« Changer de bureau »)
+    (pkgs.callPackage ./riff-client.nix { }) # Riff : client Spotify GTK4/libadwaita adaptatif (fork de Spot, Premium requis)
     mobileAppLaunchers # FluffyChat, Element et Onyx, visibles dans Phosh
-    # 1. Mobilité, Transports & Cartes
     openvelovWrapped # OpenVélo'v (client libre Vélo'v Lyon, forge.onyx.ovh)
   ]
   ++ (with pkgs; [
-    diebahn # Railway / DieBahn (horaires & itinéraires trains/TC)
-    gnome-maps # Cartes GNOME / OpenStreetMap
-    mepo # Visionneuse OSM rapide pensée pour mobile
+    # Cartes & navigation (Qt/SDL, sans équivalent propre à un bureau)
     organicmaps # Cartes & navigation GPS hors-ligne
     pure-maps # Navigation GPS vectorielle & recherche POI
     osmscout-server # Backend cartes/routage hors-ligne pour Pure Maps
-
+    mepo # Visionneuse OSM rapide pensée pour mobile
+    # Matrix : tous les clients, pour comparer (FluffyChat/Element via mobileAppLaunchers)
+    fractal # Client Matrix GTK4 natif
+    kdePackages.neochat # Client Matrix Kirigami
+    cinny-desktop # Client Matrix Cinny (Tauri)
+    # Messageries sans équivalent KDE
+    flare-signal # Client Signal GTK4/Libadwaita
+    telegram-desktop # Client Telegram officiel
+    dissent # Client Discord natif GTK4
+    dino # Client XMPP/Jabber moderne
+    firefox-mobile # Firefox avec interface adaptée aux écrans de téléphone
+    high-tide # Client TIDAL natif Libadwaita
+    # Stylet
+    rnote # Prise de notes manuscrites & croquis (stylet/tactile)
+    xournalpp # Annotation PDF & prise de notes au stylet
+    pdfarranger # Fusionner, découper et réorganiser des PDF
+    # Sécurité & sync
+    keepassxc # Gestionnaire de mots de passe KeePass complet
+    syncthing # Synchronisation continue de dossiers entre appareils
+    nextcloud-client # Client de synchro Nextcloud (fichiers/photos)
+    rclone # Sync & montage WebDAV / Nextcloud en CLI
+    vdirsyncer # Sync CardDAV/CalDAV CLI (Nextcloud Contacts/Agenda)
+    croc # Transfert de fichiers pair-à-pair en CLI
+    shattered-pixel-dungeon # Roguelike tactique (très adapté écran tactile)
+    # Matériel & boîte à outils CLI
+    alsa-utils
+    e2fsprogs
+    libgpiod
+    evtest
+    i2c-tools
+    libcameraC1s
+    v4l-utils
+    usbutils
+    pciutils
+    iw
+    upower
+    mesa-demos
+    powertop # Diagnostic consommation électrique
+    btop # Moniteur système terminal tactile/souris
+    htop # Moniteur de processus léger
+    wl-clipboard # Copier-coller Wayland CLI (wl-copy / wl-paste)
+    mosh # Shell distant résilient aux coupures 4G/Wi-Fi
+    tmux # Multiplexeur de terminal
+    tailscale # VPN mesh WireGuard zéro-config
+    wireguard-tools # Outils WireGuard (wg / wg-quick)
+    iperf3 # Mesure de débit réseau
+    mtr # Diagnostic traceroute + ping en temps réel
+    librespeed-cli # Test de débit LibreSpeed en CLI
+    git # Contrôle de version
+    jq # Manipulation JSON en CLI
+    ripgrep # Recherche rapide (rg)
+    fd # Recherche de fichiers rapide
+    bat # cat avec coloration syntaxique
+    micro # Éditeur terminal intuitif (raccourcis classiques)
+  ])
+  ++ lib.optionals (config.c1s.desktop != "plasma-mobile") ([
+    phoshTour # Visite guidée Phosh (phosh.mobi)
+    pfsOpen # Open File (explorateur de fichiers mobile Phosh)
+  ]
+  ++ (with pkgs; [
+    # 1. Transports
+    diebahn # Railway / DieBahn (horaires & itinéraires trains/TC)
+    gnome-maps # Cartes GNOME / OpenStreetMap
     # 2. Essentiels Téléphone & PIM
     calls # Appels téléphoniques Phosh/GNOME
     chatty # SMS/MMS
@@ -597,53 +692,31 @@ in
     mousam # Météo Libadwaita épurée
     gnome-solanum # Minuteur Pomodoro tactile
     health # Suivi santé & activité GNOME
-
-    # 3. Notes, Tâches & Stylet (S-Pen / doigt)
+    # 3. Notes & Tâches
     iotas # Notes Markdown mobile-first (sync Nextcloud)
     folio # Prise de notes Markdown Libadwaita
     gnome-text-editor # Éditeur de texte léger GTK4
     errands # Gestionnaire de tâches Libadwaita
     planify # Gestionnaire de tâches & projets (Todoist/CalDAV)
-    rnote # Prise de notes manuscrites & croquis (stylet/tactile)
-    xournalpp # Annotation PDF & prise de notes au stylet
-
-    # 4. Messagerie, Mail & Réseaux sociaux
-    fractal # Client Matrix GTK4 natif
+    # 4. Mail
     geary # Client mail adaptatif
-    dino # Client XMPP/Jabber moderne
-    flare-signal # Client Signal GTK4/Libadwaita
-    tuba # Client Mastodon/Fediverse Libadwaita
-    dissent # Client Discord natif GTK4
-    telegram-desktop # Client Telegram officiel
-
-    # 5. Web, Lecture, RSS, Podcasts, E-books & Savoir (complète Epiphany)
-    firefox-mobile # Firefox avec interface adaptée aux écrans de téléphone
+    # 5. Web, RSS, Podcasts & Savoir (complète Epiphany)
     tangram # Conteneur de web-apps isolées Libadwaita
     newsflash # Lecteur RSS adaptatif
-    gnome-feeds # Lecteur de flux RSS/Atom simple
     gnome-podcasts # Lecteur de podcasts adaptatif
-    kdePackages.kasts # Client podcasts mobile avec sync Nextcloud / gPodder
-    foliate # Liseuse EPUB moderne GTK4
-    koreader # Liseuse tactile e-ink/mobile (EPUB, PDF, CBZ, DjVu)
-    komikku # Lecteur de mangas & BD mobile-first
-    evince # Visionneuse PDF classique
-    papers # Visionneuse PDF/documents GTK4 (successeur d'Evince)
+    papers # Visionneuse PDF/documents GTK4
     wike # Lecteur Wikipédia Libadwaita
     dialect # Traducteur Libadwaita (LibreTranslate/Google/DeepL)
     wordbook # Dictionnaire hors-ligne Libadwaita
-
     # 6. Musique, Radio & Audio
     amberol # Lecteur audio minimaliste et adaptatif
     gapless # Lecteur musique GTK4 rapide (ex-G4Music)
     decibels # Lecteur de fichiers audio simple GNOME
     shortwave # Radio internet Libadwaita
     monophony # Streaming musique YouTube GTK4
-    spot # Client Spotify natif GTK4/Libadwaita (compte Premium)
-    high-tide # Client TIDAL natif Libadwaita
     mousai # Identification de musique type Shazam
     gnome-sound-recorder # Dictaphone adaptatif
     blanket # Bruits blancs & sons d'ambiance
-
     # 7. Vidéo, YouTube & Photos
     livi # Lecteur vidéo mobile-first (μPlayer)
     showtime # Lecteur vidéo moderne GNOME
@@ -653,41 +726,23 @@ in
     video-trimmer # Découpage rapide de vidéos
     loupe # Visionneuse d'images GTK4 tactile (pinch/swipe)
     snapshot # Appareil photo GTK4 (caméras c1s S5K3J1/2LD/2LA/GW2 via libcamera SoftISP)
-    # Appareil photo Plasma Mobile sur libcamera direct : ISO, temps d'exposition, EV, balance des blancs
-    # libcamera 0.8 renamed CameraLocation* to Location*.
-    ((kdePackages.plasma-camera.override { libcamera = libcameraC1s; }).overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace src/plasmacamera.cpp \
-          --replace-fail properties::CameraLocation properties::Location
-      '';
-    }))
     kooha # Enregistreur d'écran Wayland simple
     gnome-network-displays # Diffusion d'écran sans fil Miracast/Chromecast
-
-    # 8. Sécurité, Mots de passe, 2FA, QR Codes & Vie privée
+    # 8. Sécurité, 2FA, QR Codes & Vie privée
     authenticator # Générateur 2FA TOTP/HOTP Libadwaita
     numberstation # Authentificateur TOTP pensé mobile
     gnome-secrets # Coffre-fort KeePass (.kdbx) Libadwaita
-    keepassxc # Gestionnaire de mots de passe KeePass complet
     gnome-decoder # Scanner & générateur de QR codes
     metadata-cleaner # Suppression des métadonnées EXIF/mat2
     gnome-obfuscate # Floutage/caviardage d'images
     collision # Vérification de sommes de contrôle (SHA/MD5)
-    pdfarranger # Fusionner, découper et réorganiser des PDF
-
-    # 9. Fichiers, Partage & Sync (localsend & valent déjà activés via programs.*)
+    # 9. Fichiers & Partage (localsend & valent via programs.*)
     portfolio-filemanager # Explorateur de fichiers pensé mobile (Phosh)
     nautilus # Gestionnaire de fichiers GNOME
     file-roller # Gestionnaire d'archives
     warp # Transfert de fichiers chiffré (Magic Wormhole GTK4)
-    croc # Transfert de fichiers pair-à-pair en CLI
-    syncthing # Synchronisation continue de dossiers entre appareils
-    nextcloud-client # Client de synchro Nextcloud (fichiers/photos)
-    rclone # Sync & montage WebDAV / Nextcloud en CLI
-    vdirsyncer # Sync CardDAV/CalDAV CLI (Nextcloud Contacts/Agenda)
     fragments # Client BitTorrent Libadwaita
-
-    # 10. Réglages Phosh, Audio, Système, Matériel & Boîte à outils CLI
+    # 10. Réglages & Système
     bazaar # Boutique d'apps Flatpak/Flathub (recommandée Phosh)
     phosh-mobile-settings # Réglages spécifiques Phosh (clavier, mises en page, capteurs)
     resources # Moniteur système Libadwaita (CPU, RAM, GPU, batterie)
@@ -704,40 +759,10 @@ in
     gnome-characters # Table des caractères & symboles
     switcheroo # Convertisseur de formats d'images
     curtail # Compresseur d'images PNG/JPEG/WebP
-    alsa-utils
-    e2fsprogs
-    libgpiod
-    evtest
-    i2c-tools
-    libcameraC1s
-    v4l-utils
-    usbutils
-    pciutils
-    iw
-    upower
-    mesa-demos
-    powertop # Diagnostic consommation électrique
-    btop # Moniteur système terminal tactile/souris
-    htop # Moniteur de processus léger
     grim # Capture d'écran Wayland CLI
     slurp # Sélection de zone à l'écran Wayland
-    wl-clipboard # Copier-coller Wayland CLI (wl-copy / wl-paste)
     wayvnc # Serveur VNC pour compositor wlroots/phoc
-    mosh # Shell distant résilient aux coupures 4G/Wi-Fi
-    tmux # Multiplexeur de terminal
-    tailscale # VPN mesh WireGuard zéro-config
-    wireguard-tools # Outils WireGuard (wg / wg-quick)
-    iperf3 # Mesure de débit réseau
-    mtr # Diagnostic traceroute + ping en temps réel
-    librespeed-cli # Test de débit LibreSpeed en CLI
-    git # Contrôle de version
-    jq # Manipulation JSON en CLI
-    ripgrep # Recherche rapide (rg)
-    fd # Recherche de fichiers rapide
-    bat # cat avec coloration syntaxique
-    micro # Éditeur terminal intuitif (raccourcis classiques)
-
-    # 11. Jeux tactiles / Détente
+    # 11. Jeux tactiles
     gnome-2048 # 2048 tactile
     gnome-sudoku # Sudoku (jouable au doigt ou au S-Pen)
     gnome-mines # Démineur
@@ -751,10 +776,7 @@ in
     lightsoff # Puzzle Lights Off
     gnome-klotski # Casse-tête coulissant Klotski
     gnome-tetravex # Puzzle Tetravex
-    shattered-pixel-dungeon # Roguelike tactique (très adapté écran tactile)
-    keepassxc
-    kdePackages.kdeconnect-kde
-  ]);
+  ]));
 
   # Android apps via Waydroid (kernel binderfs déjà actif, image arm64
   # téléchargée par `waydroid init`). Audio via le socket Pulse de PipeWire.
