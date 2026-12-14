@@ -4,6 +4,7 @@
   lib,
   pkgs,
   mkSecrets,
+  username,
   ...
 }:
 
@@ -209,8 +210,8 @@ let
       if "$systemctl" is-active --quiet display-manager.service; then
         "$systemctl" stop display-manager.service
       fi
-      if "$systemctl" --user --machine=alice@.host is-active --quiet graphical-session.target; then
-        "$systemctl" --user --machine=alice@.host stop graphical-session.target
+      if "$systemctl" --user --machine=${username}@.host is-active --quiet graphical-session.target; then
+        "$systemctl" --user --machine=${username}@.host stop graphical-session.target
       fi
     fi
 
@@ -456,11 +457,15 @@ in
   # Recommended for Mali-G77 Panfrost on Exynos 990 + Electron Wayland (Element)
   # + input: the in-call volume keys (exynos-callaudiod reads gpio-keys)
   # + c1s-gnss: access to /run/c1s-gnss/nmea.sock for c1s-hwtest on-demand GPS check
-  users.users.alice.extraGroups = [
-    "render"
-    "input"
-    "c1s-gnss"
-  ];
+  # uid 1000 is assumed by the device module (/run/user/1000/bus).
+  users.users.${username} = {
+    uid = 1000;
+    extraGroups = [
+      "render"
+      "input"
+      "c1s-gnss"
+    ];
+  };
   environment.variables = {
     PAN_MESA_DEBUG = "noafbc";
     NIXOS_OZONE_WL = "1";

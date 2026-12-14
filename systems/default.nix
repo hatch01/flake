@@ -107,7 +107,6 @@ let
     };
     lavande = {
       system = "aarch64-linux";
-      username = "alice";
       mobileDevice = "samsung-c1s";
       modules = desktop { workstationApps = false; };
     };

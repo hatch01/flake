@@ -2,11 +2,12 @@
   config,
   lib,
   pkgs,
+  username,
   ...
 }:
 
 let
-  defaultUserName = "alice";
+  defaultUserName = username;
 in
 {
   imports = [

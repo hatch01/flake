@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  username,
   ...
 }:
 
@@ -49,7 +50,7 @@ in
       };
       autoLogin = {
         enable = true;
-        user = "alice";
+        user = username;
       };
       defaultSession = "plasma-mobile";
       sessionPackages = [ plasmaMobile ];
