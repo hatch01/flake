@@ -328,6 +328,12 @@ in
 
   hardware.bluetooth.enable = true;
 
+  # GNOME Calendar/Contacts keep their calendars in evolution-data-server,
+  # which Plasma does not start: without it "add a calendar" did nothing.
+  # Online Accounts for the Nextcloud CalDAV/CardDAV account.
+  services.gnome.evolution-data-server.enable = true;
+  services.gnome.gnome-online-accounts.enable = true;
+
   # Watchdog matériel (S3C2410, /dev/watchdog0) nourri par systemd : un gel
   # complet (bus figé par un test caméra, etc.) redémarre le téléphone tout seul
   # au lieu de le laisser écran noir jusqu'à Power + Volume bas.
