@@ -15,6 +15,17 @@ let
   # (github.com/pulpoff/vibeos, miroir forge.onyx.ovh/eymeric/vibeos-nix).
   mobileAppLaunchers = import ./mobile-app-launchers.nix { inherit pkgs; };
 
+  # Caméras c1s (Exynos 990 CSIS + S5K3J1 / S5K2LA / S5KGW2 / S5K2LD) via pipeline simple + SoftISP de libcamera
+  libcameraC1s = pkgs.libcamera.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      ./libcamera-exynos990-csis.patch
+    ];
+  });
+
+  pipewireC1s = pkgs.pipewire.override {
+    libcamera = libcameraC1s;
+  };
+
   # Client Vélo'v Lyon 100 % libre / sans GMS (https://forge.onyx.ovh/eymeric/openvelov)
   openvelovSrc = builtins.fetchTarball {
     url = "https://forge.onyx.ovh/eymeric/openvelov/archive/88c6778733d3a6251b997385776725f7e821f3c2.tar.gz";
@@ -480,10 +491,22 @@ in
     PAN_MESA_DEBUG = "noafbc";
     NIXOS_OZONE_WL = "1";
     MOZ_USE_XINPUT2 = "1"; # Défilement tactile & pinch-to-zoom Wayland dans Firefox
+    LIBCAMERA_IPA_CONFIG_PATH = "/etc/libcamera/ipa";
   };
 
   # chatty-0.8.9 pulls in libcmatrix -> olm-3.2.16 (we only use chatty for SMS/MMS; Matrix uses Element)
   nixpkgs.config.permittedInsecurePackages = [ "olm-3.2.16" ];
+
+  # PipeWire + WirePlumber chargent libspa-libcamera depuis services.pipewire.package
+  services.pipewire.package = lib.mkForce pipewireC1s;
+  systemd.user.services.wireplumber.environment = {
+    SPA_PLUGIN_DIR = "${pipewireC1s}/lib/spa-0.2";
+    LIBCAMERA_IPA_CONFIG_PATH = "/etc/libcamera/ipa";
+  };
+  environment.etc."libcamera/ipa/softisp/s5k3j1.yaml".source = ./s5k3j1.yaml;
+  environment.etc."libcamera/ipa/softisp/s5k2la.yaml".source = ./s5k2la.yaml;
+  environment.etc."libcamera/ipa/softisp/s5kgw2.yaml".source = ./s5kgw2.yaml;
+  environment.etc."libcamera/ipa/softisp/s5k2ld.yaml".source = ./s5k2ld.yaml;
 
   # Partage de fichiers / intégration LAN (avec règles pare-feu associées)
   programs.localsend = {
@@ -628,7 +651,7 @@ in
     parabolic # Téléchargeur vidéo/audio yt-dlp Libadwaita
     video-trimmer # Découpage rapide de vidéos
     loupe # Visionneuse d'images GTK4 tactile (pinch/swipe)
-    snapshot # Appareil photo GTK4 (prêt quand la caméra suivra)
+    snapshot # Appareil photo GTK4 (caméras c1s S5K3J1/2LD/2LA/GW2 via libcamera SoftISP)
     kooha # Enregistreur d'écran Wayland simple
     gnome-network-displays # Diffusion d'écran sans fil Miracast/Chromecast
 
@@ -677,6 +700,8 @@ in
     libgpiod
     evtest
     i2c-tools
+    libcameraC1s
+    v4l-utils
     usbutils
     pciutils
     iw

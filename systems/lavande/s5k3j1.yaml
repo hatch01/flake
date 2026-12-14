@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: CC0-1.0
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4352
+  - Awb:
+  - Ccm:
+      ccms:
+        - ct: 6500
+          ccm: [  1.95, -0.70, -0.25,
+                 -0.25,  1.55, -0.30,
+                 -0.10, -0.60,  1.70 ]
+  - Adjust:
+  - Agc:
+      relativeLuminanceTarget: [ 0, 0.13, 1000, 0.16 ]
+      AeExposureMode:
+        Normal:
+          exposureTime: [ 100, 10000, 33000, 66000 ]
+          gain:         [ 1.0,   1.0,   1.0,   8.0 ]
+...

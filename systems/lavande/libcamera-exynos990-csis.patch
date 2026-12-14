@@ -1,0 +1,67 @@
+--- a/src/ipa/libipa/camera_sensor_helper.cpp
++++ b/src/ipa/libipa/camera_sensor_helper.cpp
+@@ -604,6 +604,54 @@
+ };
+ REGISTER_CAMERA_SENSOR_HELPER("imx327", CameraSensorHelperImx327)
+ 
++/*
++ * Samsung S5K3J1 (Galaxy S10/Note 20 front camera): analogue gain code = 32 * gain
++ * (0x20 = 1x .. 0x200 = 16x), black level 64 at 10 bits.
++ */
++class CameraSensorHelperS5k3j1 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5k3j1()
++	{
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5k3j1", CameraSensorHelperS5k3j1)
++
++class CameraSensorHelperS5k2la : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5k2la()
++	{
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5k2la", CameraSensorHelperS5k2la)
++
++class CameraSensorHelperS5kgw2 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5kgw2()
++	{
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5kgw2", CameraSensorHelperS5kgw2)
++
++class CameraSensorHelperS5k2ld : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5k2ld()
++	{
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5k2ld", CameraSensorHelperS5k2ld)
++
+ class CameraSensorHelperImx335 : public CameraSensorHelper
+ {
+ public:
+--- a/src/libcamera/pipeline/simple/simple.cpp
++++ b/src/libcamera/pipeline/simple/simple.cpp
+@@ -258,6 +258,7 @@
+ 
+ static const SimplePipelineInfo supportedDevices[] = {
+ 	{ "dcmipp", {}, false },
++	{ "exynos990-csis", {}, true },
+ 	{ "imx7-csi", { { "pxp", 1 } }, true },
+ 	{ "intel-ipu6", {}, true },
+ 	{ "intel-ipu7", {}, true },

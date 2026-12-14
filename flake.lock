@@ -400,8 +400,8 @@
     "mobile-nixos": {
       "flake": false,
       "locked": {
-        "lastModified": 1797235965,
-        "narHash": "sha256-QEQNEmHTGBNL9yN/e5BMWC6oOxf5tSRhP6rEdliz00A=",
+        "lastModified": 1797263479,
+        "narHash": "sha256-JAz1K54Vmz6FeIb/xNY8XfNkQH/nHfPJlQcTpROdWtg=",
         "path": "/home/eymeric/code_bidouille/projet/c1s/mobile-nixos",
         "type": "path"
       },
