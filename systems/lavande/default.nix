@@ -344,6 +344,8 @@ in
 
   # Le téléphone hérite de configs/desktop.nix, en désactivant les composants
   # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
+  # post-quantum identity, as on the other hosts (secrets/agenix-rules.nix)
+  age.identityPaths = [ "/etc/age/key" ];
   age.secrets = lib.mkForce (mkSecrets {
     rootPassword = { };
     # PIN1 of the SIM: s5123-cpd enters it itself when the modem asks for it
