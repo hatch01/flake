@@ -327,6 +327,11 @@ in
 
   hardware.bluetooth.enable = true;
 
+  # Watchdog matériel (S3C2410, /dev/watchdog0) nourri par systemd : un gel
+  # complet (bus figé par un test caméra, etc.) redémarre le téléphone tout seul
+  # au lieu de le laisser écran noir jusqu'à Power + Volume bas.
+  systemd.settings.Manager.RuntimeWatchdogSec = "30s";
+
   # GNOME Calls n'est pas dans les caches pour aarch64 et ses tests lancent
   # bwrap, qui ne peut pas créer de namespaces dans le sandbox de build
   # (aarch64 émulé) : « Creating new namespace failed » au checkPhase.
