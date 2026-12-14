@@ -2,6 +2,7 @@
   config,
   inputs,
   pkgs,
+  username,
   ...
 }:
 
@@ -71,8 +72,7 @@ let
   # 15 min an RTC-backed timer thaws them for 30 s, under a sleep inhibitor,
   # so that they sync (messages, notifications). Calls, SMS and MMS go through
   # the modem and its daemons, which are never frozen, nor are alarms.
-  dozeUser = 1000;
-  dozeApps = "/sys/fs/cgroup/user.slice/user-${toString dozeUser}.slice/user@${toString dozeUser}.service/app.slice";
+  dozeUser = username;
   dozeFlag = "/run/c1s-sleepd/doze";
   doze = pkgs.writeShellScript "c1s-doze" ''
     set -u
@@ -85,13 +85,14 @@ let
       esac
       return 1
     }
+    # systemd's own freezer (cgroup v2), one unit at a time
     set_frozen() {
-      for cg in ${dozeApps}/*/; do
-        name=''${cg%/}
-        name=''${name##*/}
-        keep "$name" && continue
-        [ -w "$cg/cgroup.freeze" ] && echo "$1" > "$cg/cgroup.freeze"
-      done
+      verb=thaw
+      [ "$1" = 1 ] && verb=freeze
+      systemctl --user -M ${dozeUser}@ list-units --plain --no-legend --state=running 'app-*' \
+        | while read -r unit _; do
+          keep "$unit" || systemctl --user -M ${dozeUser}@ "$verb" "$unit" 2>/dev/null
+        done
     }
     case "''${1:-}" in
       start)
