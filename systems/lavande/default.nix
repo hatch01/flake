@@ -653,6 +653,14 @@ in
     video-trimmer # Découpage rapide de vidéos
     loupe # Visionneuse d'images GTK4 tactile (pinch/swipe)
     snapshot # Appareil photo GTK4 (caméras c1s S5K3J1/2LD/2LA/GW2 via libcamera SoftISP)
+    # Appareil photo Plasma Mobile sur libcamera direct : ISO, temps d'exposition, EV, balance des blancs
+    # libcamera 0.8 renamed CameraLocation* to Location*.
+    ((kdePackages.plasma-camera.override { libcamera = libcameraC1s; }).overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace src/plasmacamera.cpp \
+          --replace-fail properties::CameraLocation properties::Location
+      '';
+    }))
     kooha # Enregistreur d'écran Wayland simple
     gnome-network-displays # Diffusion d'écran sans fil Miracast/Chromecast
 
