@@ -95,7 +95,7 @@ in
             acls = [
               # mkRule source destination ports
               (mkRule [ "*" ] [ cyclamen ] [ 53 ]) # allow all tailnet nodes to query adguard dns on cyclamen
-              (mkRule [ tulipe lavande lotus jonquille ] [ cyclamen jonquille lilas polytech ] [ 22 ]) # allow remote ssh on servers
+              (mkRule [ tulipe lavande lotus jonquille ] [ cyclamen jonquille lilas polytech lavande ] [ 22 ]) # allow remote ssh on servers
               (mkRule [ tulipe lavande lotus ] [ lilas ] [ 80 443 config.cockpit.port ]) # allow access to pikvm (80,443) and cockpit admin panel
               (mkRule [ cyclamen ] [ lilas ] [ 443 ]) # pikvm monitoring
               (mkRule [ cyclamen ] [ "*" ] [ config.beszel.agent.port ]) # allow jonquille to monitor all devices
