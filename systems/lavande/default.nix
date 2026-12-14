@@ -389,7 +389,8 @@ in
   container.enable = lib.mkForce false;
   container.distrobox.enable = lib.mkForce false;
   yazi.enable = lib.mkForce false;
-  beszel.agent.enable = lib.mkForce false;
+  # Beszel agent on (port 45876, over Tailscale); no SMART on UFS.
+  services.beszel.agent.smartmon.enable = lib.mkForce false;
   # Désactivé tant que lavande n'est pas sur main (pas de build prêt).
   # Le jour où il est activé : seulement en charge et hors données mobiles
   # (Wi-Fi non limité).
