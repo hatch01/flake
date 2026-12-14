@@ -33,6 +33,7 @@ in
         antigravity-hub
         antigravity-cli
         antigravity-ide
+        claude-code
         opencode
         opencode-desktop
       ]
