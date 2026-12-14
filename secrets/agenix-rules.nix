@@ -53,6 +53,7 @@ let
     ]
     // defineSecrets "lavande" [
       "rootPassword"
+      "simPin"
     ]
     // defineSecrets "jonquille" [
       "rootPassword"
