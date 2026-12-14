@@ -157,6 +157,7 @@ in
         swh_lv2
         flayr-tune
         formula-vst3
+        liquidsfz
       ];
     })
   ];
