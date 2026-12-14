@@ -85,6 +85,30 @@ deploy machine="" ip="":
         nixos-rebuild switch --flake .#{{ machine }} --target-host root@${target_ip}
     fi
 
+# Flash the c1s boot image (kernel + initrd) if it changed; reboot to use it.
+# lk3rd sits at the start of the boot partition, the Android boot image at 2 MiB.
+c1s-flash-boot target="lavande":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    img=$(nix build --option accept-flake-config true --no-link --print-out-paths .#packages.aarch64-linux.c1s-boot-image)
+    size=$(stat -c%s "$img")
+    want=$(sha256sum "$img" | cut -d' ' -f1)
+    have=$(ssh "root@{{ target }}" "dd if=/dev/disk/by-partlabel/boot bs=1M skip=2 count=$(( size / 1048576 + 1 )) 2>/dev/null | head -c $size | sha256sum | cut -d' ' -f1")
+    if [ "$have" = "$want" ]; then
+        echo "boot image already up to date"
+        exit 0
+    fi
+    scp -q "$img" "root@{{ target }}:/tmp/new-boot.img"
+    ssh "root@{{ target }}" "set -e
+        boot=/dev/disk/by-partlabel/boot
+        [ \"\$(sha256sum /tmp/new-boot.img | cut -d' ' -f1)\" = $want ]
+        dd if=\$boot of=/root/boot-backup-\$(date +%Y%m%d-%H%M).img bs=1M skip=2 2>/dev/null
+        dd if=/tmp/new-boot.img of=\$boot bs=1M seek=2 conv=fsync 2>/dev/null
+        sync; echo 3 > /proc/sys/vm/drop_caches
+        [ \"\$(dd if=\$boot bs=1M skip=2 count=$(( size / 1048576 + 1 )) iflag=direct 2>/dev/null | head -c $size | sha256sum | cut -d' ' -f1)\" = $want ]
+        rm -f /tmp/new-boot.img"
+    echo "boot image flashed and verified: reboot lavande to use the new kernel"
+
 reset_comin:
     #!/usr/bin/env bash
     echo "Resetting comin on all servers..."
