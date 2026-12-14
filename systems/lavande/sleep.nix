@@ -64,12 +64,75 @@ let
         ;;
     esac
   '';
+  # Doze, as Android does it: screen off, the session's apps are frozen (cgroup
+  # v2 freezer) so that they stop talking over LTE. Every packet wakes the CP,
+  # which wakes the AP (CP2AP_WAKE), and the 5 s awake after each wake let them
+  # send more: 14-12, a 15 min ride slept 83 s in all, in 1-5 s pieces. Every
+  # 15 min an RTC-backed timer thaws them for 30 s, under a sleep inhibitor,
+  # so that they sync (messages, notifications). Calls, SMS and MMS go through
+  # the modem and its daemons, which are never frozen, nor are alarms.
+  dozeUser = 1000;
+  dozeApps = "/sys/fs/cgroup/user.slice/user-${toString dozeUser}.slice/user@${toString dozeUser}.service/app.slice";
+  dozeFlag = "/run/c1s-sleepd/doze";
+  doze = pkgs.writeShellScript "c1s-doze" ''
+    set -u
+    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin
+    # telephony, alarms and the session plumbing stay awake
+    keep() {
+      case "$1" in
+        *Calls* | *Chatty* | *modem.daemon* | *telephony.daemon* | mmsd* | exynos-callaudiod* | \
+          *kclockd* | dbus* | app-dbus* | dconf* | xdg-* | geoclue* | obex* | *secretservice*) return 0 ;;
+      esac
+      return 1
+    }
+    set_frozen() {
+      for cg in ${dozeApps}/*/; do
+        name=''${cg%/}
+        name=''${name##*/}
+        keep "$name" && continue
+        [ -w "$cg/cgroup.freeze" ] && echo "$1" > "$cg/cgroup.freeze"
+      done
+    }
+    case "''${1:-}" in
+      start)
+        mkdir -p /run/c1s-sleepd
+        touch ${dozeFlag}
+        set_frozen 1
+        systemctl start --no-block c1s-doze-sync.timer
+        ;;
+      stop)
+        rm -f ${dozeFlag}
+        systemctl stop --no-block c1s-doze-sync.timer
+        set_frozen 0
+        ;;
+      sync)
+        [ -e ${dozeFlag} ] || exit 0
+        set_frozen 0
+        systemd-inhibit --what=sleep --who=c1s-doze --why="apps syncing" sleep 30
+        # the screen may have come on meanwhile
+        [ -e ${dozeFlag} ] && set_frozen 1
+        ;;
+    esac
+  '';
+
+  sleepHook = pkgs.writeShellScript "c1s-sleep-hook" ''
+    case "''${1:-}" in
+      before)
+        ${wifiHook} before
+        ${doze} start
+        ;;
+      after)
+        ${doze} stop
+        ${wifiHook} after
+        ;;
+    esac
+  '';
 in
 {
   environment.etc."c1s-sleepd.conf".text = ''
     [sleep]
-    before_sleep=${wifiHook} before
-    after_sleep=${wifiHook} after
+    before_sleep=${sleepHook} before
+    after_sleep=${sleepHook} after
     enabled=true
     # after the screen goes off
     delay=5
@@ -94,8 +157,27 @@ in
     serviceConfig = {
       ExecStart = "${c1sSleepd}/sbin/c1s-sleepd";
       Restart = "on-failure";
-      # leave Wi-Fi bound if the daemon stops with the screen off
-      ExecStopPost = "${wifiHook} after";
+      # leave Wi-Fi bound and the apps thawed if the daemon stops with the screen off
+      ExecStopPost = "${sleepHook} after";
+    };
+  };
+
+  systemd.timers.c1s-doze-sync = {
+    description = "Thaw the dozing apps every 15 min";
+    timerConfig = {
+      OnActiveSec = "15min";
+      OnUnitActiveSec = "15min";
+      AccuracySec = "30s";
+      # RTC alarm: wakes the phone out of s2idle
+      WakeSystem = true;
+    };
+  };
+
+  systemd.services.c1s-doze-sync = {
+    description = "Let the dozing apps sync for 30 s";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${doze} sync";
     };
   };
 }
