@@ -354,7 +354,12 @@ in
   container.distrobox.enable = lib.mkForce false;
   yazi.enable = lib.mkForce false;
   beszel.agent.enable = lib.mkForce false;
+  # Désactivé tant que lavande n'est pas sur main (pas de build prêt).
+  # Le jour où il est activé : seulement en charge et hors données mobiles
+  # (Wi-Fi non limité).
   comin.enable = lib.mkForce false;
+  comin.unmeteredOnly = true;
+  comin.chargingOnly = true;
   services.kmscon.enable = lib.mkForce false;
   services.bootvine.enable = lib.mkForce false;
   # Disable adbd composite gadget so RNDIS USB networking works cleanly

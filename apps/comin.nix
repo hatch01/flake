@@ -11,6 +11,9 @@ let
     mkIf
     ;
 
+  gated = config.comin.unmeteredOnly || config.comin.chargingOnly;
+  startGate = "${pkgs.systemd}/bin/systemctl start --no-block comin-gate.service";
+
   postDeploymentScript = pkgs.writers.writeBash "comin-post-deploy" ''
     set -euo pipefail
 
@@ -94,9 +97,97 @@ in
 
   options = {
     comin.enable = mkEnableOption "Enable service";
+    comin.unmeteredOnly = mkEnableOption ''
+      pausing comin's builds and deployments (comin suspend) while
+      NetworkManager's primary connection is metered (mobile data, a phone's
+      hotspot); they resume on an unmetered one (home Wi-Fi, Ethernet)
+    '';
+    comin.chargingOnly = mkEnableOption ''
+      pausing comin's builds and deployments (comin suspend) while no
+      external power supply (USB, mains, wireless charger) is online; they
+      resume once one is
+    '';
   };
 
   config = mkIf config.comin.enable {
+    assertions = [
+      {
+        assertion = !config.comin.unmeteredOnly || config.networking.networkmanager.enable;
+        message = "comin.unmeteredOnly follows NetworkManager's Metered property: enable NetworkManager.";
+      }
+    ];
+
+    # comin suspend/resume never interrupt a deployment already running; the
+    # git poll itself goes on (a few kB). The gate runs when a connection or
+    # a power supply changes, and each time comin starts (its suspended state
+    # lives in memory only).
+    systemd.services.comin-gate = mkIf gated {
+      description = "Suspend comin unless its network/power conditions hold";
+      after = [ "comin.service" ];
+      requisite = [ "comin.service" ];
+      serviceConfig.Type = "oneshot";
+      path = [
+        config.services.comin.package
+        pkgs.coreutils
+        pkgs.gnugrep
+        pkgs.systemd
+      ];
+      script = ''
+        for _ in $(seq 60); do
+          [ -S /run/comin-grpc.sock ] && break
+          sleep 1
+        done
+
+        allowed=yes
+        why=""
+        ${lib.optionalString config.comin.unmeteredOnly ''
+          # NMMetered: 0 unknown, 1 yes, 2 no, 3 guess-yes, 4 guess-no
+          metered=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
+            org.freedesktop.NetworkManager Metered 2>/dev/null | cut -d' ' -f2)
+          case "$metered" in
+            2 | 4) ;;
+            *) allowed=no why="$why metered or no connection (NMMetered=''${metered:-?})" ;;
+          esac
+        ''}
+        ${lib.optionalString config.comin.chargingOnly ''
+          powered=no
+          for supply in /sys/class/power_supply/*; do
+            [ "$(cat "$supply/type" 2>/dev/null)" = Battery ] && continue
+            [ "$(cat "$supply/online" 2>/dev/null)" = 1 ] && powered=yes
+          done
+          [ "$powered" = yes ] || { allowed=no; why="$why on battery"; }
+        ''}
+
+        suspended=no
+        comin status 2>/dev/null | grep -q 'Is suspended: yes' && suspended=yes
+        if [ "$allowed" = yes ] && [ "$suspended" = yes ]; then
+          echo "conditions met: resuming comin"
+          comin resume
+        elif [ "$allowed" = no ] && [ "$suspended" = no ]; then
+          echo "suspending comin:$why"
+          comin suspend
+        fi
+      '';
+    };
+
+    systemd.services.comin.serviceConfig.ExecStartPost = mkIf gated [ startGate ];
+
+    networking.networkmanager.dispatcherScripts = mkIf config.comin.unmeteredOnly [
+      {
+        type = "basic";
+        source = pkgs.writeShellScript "comin-gate-dispatch" ''
+          case "$2" in
+            up | down | connectivity-change) ${startGate} ;;
+          esac
+        '';
+      }
+    ];
+
+    # Plugging or unplugging a charger (battery uevents excluded: they come every minute).
+    services.udev.extraRules = mkIf config.comin.chargingOnly ''
+      SUBSYSTEM=="power_supply", ATTR{type}!="Battery", ACTION=="change", RUN+="${startGate}"
+    '';
+
     services.comin = {
       enable = true;
       remotes = [
