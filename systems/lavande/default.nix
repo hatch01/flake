@@ -729,7 +729,7 @@ in
     #   services.displayManager = {
     #     autoLogin = {
     #       enable = true;
-    #       user = "alice";
+    #       user = username;
     #     };
     #     defaultSession = "lomiri";
     #   };
@@ -749,7 +749,7 @@ in
     #     gdm.enable = true;
     #     autoLogin = {
     #       enable = true;
-    #       user = "alice";
+    #       user = username;
     #     };
     #   };
     # };
@@ -764,7 +764,7 @@ in
         gdm.enable = true;
         autoLogin = {
           enable = true;
-          user = "alice";
+          user = username;
         };
       };
 
