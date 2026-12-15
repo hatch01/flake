@@ -68,6 +68,7 @@ in
         auth-access = [
           "*:up*:write-only"
           "eymeric:*:rw"
+          "homeassistant:homeassistant:write-only"
         ];
         enable-login = true;
         require-login = true;
