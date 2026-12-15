@@ -93,7 +93,6 @@ in
       itinerary # Billets, réservations et trajets
       ktrip # Horaires des transports en commun
       # Web, notes & lecture
-      angelfish # Navigateur
       qmlkonsole # Terminal
       marknote # Notes Markdown
       alligator # Lecteur RSS

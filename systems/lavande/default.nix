@@ -5,6 +5,7 @@
   pkgs,
   mkSecrets,
   username,
+  base_domain_name,
   ...
 }:
 
@@ -330,6 +331,9 @@ let
       exec ${pkgs.systemd}/bin/systemd-run --no-block --collect --unit="$UNIT" ${c1sApplyDesktop} "$SWITCH_BIN" "$LABEL"
     fi
   '';
+  # Sites web en applis : Firefox en mode kiosque, un profil par site
+  mkFirefoxWebApp = import ./firefox-webapp.nix { inherit pkgs; };
+
   # Front end graphique de c1s-switch-de, avec son entrée de menu
   c1sDesktopSwitcher = pkgs.stdenvNoCC.mkDerivation {
     pname = "c1s-desktop-switcher";
@@ -618,6 +622,17 @@ in
     (pkgs.callPackage ./riff-client.nix { }) # Riff : client Spotify GTK4/libadwaita adaptatif (fork de Spot, Premium requis)
     mobileAppLaunchers # FluffyChat, Element et Onyx, visibles dans Phosh
     openvelovWrapped # OpenVélo'v (client libre Vélo'v Lyon, forge.onyx.ovh)
+    (mkFirefoxWebApp {
+      name = "home-assistant";
+      desktopName = "Home Assistant";
+      comment = "Domotique (home.${base_domain_name})";
+      url = "https://home.${base_domain_name}";
+      icon = pkgs.fetchurl {
+        url = "https://brands.home-assistant.io/homeassistant/icon.png";
+        sha256 = "1h15x7b62c2155p3zwpb8njd3kphflb5yk56b9b6px6x3hrdl6dn";
+      };
+      categories = [ "Utility" ];
+    })
   ]
   ++ (with pkgs; [
     # Cartes & navigation (Qt/SDL, sans équivalent propre à un bureau)
