@@ -350,6 +350,7 @@ in
     ./power-monitoring.nix
     ./sleep.nix
     ./ntfy-client.nix
+    ./shells/sxmo/module.nix
   ];
 
   # Lu par c1s-switch-de pour savoir quel bureau tourne
@@ -807,6 +808,9 @@ in
         user = username;
       };
     };
+
+    # Sxmo (Simple X Mobile, version sway) : shells/sxmo
+    sxmo.configuration.c1s.desktop = "sxmo";
 
     # Lomiri (Ubuntu Touch), pas dans le cache aarch64 : compilé sur jonquille
     lomiri.configuration = {
