@@ -1,8 +1,10 @@
 { pkgs }:
 # A web site as an app: a menu entry that opens it in its own Firefox window
 # and profile, so that its login stays and it runs beside the ordinary
-# Firefox. Not in kiosk mode: on the phone, Firefox's bar still came back over
-# the full screen page. Usage:
+# Firefox. Not in kiosk mode (on the phone Firefox's bar still came back over
+# the full screen page, and the shell's home gesture got harder to reach): an
+# ordinary window whose tab strip and address bar the profile's userChrome.css
+# hides. Usage:
 #
 #   mkFirefoxWebApp {
 #     name = "home-assistant";          # profile and desktop file name
@@ -25,9 +27,20 @@ let
   iconFile = !builtins.isString icon;
   iconName = if iconFile then appId else icon;
 
+  userJs = pkgs.writeText "user.js" ''
+    user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+  '';
+  userChrome = pkgs.writeText "userChrome.css" ''
+    #TabsToolbar, #nav-bar, #PersonalToolbar, #titlebar {
+      visibility: collapse !important;
+    }
+  '';
+
   launcher = pkgs.writeShellScriptBin appId ''
     profile="''${XDG_DATA_HOME:-$HOME/.local/share}/firefox-webapps/${name}"
-    ${pkgs.coreutils}/bin/mkdir -p "$profile"
+    ${pkgs.coreutils}/bin/mkdir -p "$profile/chrome"
+    ${pkgs.coreutils}/bin/cp -f ${userJs} "$profile/user.js"
+    ${pkgs.coreutils}/bin/cp -f ${userChrome} "$profile/chrome/userChrome.css"
     exec ${pkgs.firefox-mobile}/bin/firefox \
       --profile "$profile" --new-instance --name ${appId} ${pkgs.lib.escapeShellArg url}
   '';
