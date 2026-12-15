@@ -815,26 +815,28 @@ in
   specialisation = {
     phosh.configuration.c1s.desktop = "phosh";
 
-    # lomiri.configuration = {
-    #   services.desktopManager.phosh.enable = lib.mkForce false;
-    #
-    #   services.xserver.enable = true;
-    #   services.desktopManager.lomiri.enable = true;
-    #   services.xserver.displayManager.lightdm.enable = true;
-    #   services.displayManager = {
-    #     autoLogin = {
-    #       enable = true;
-    #       user = username;
-    #     };
-    #     defaultSession = "lomiri";
-    #   };
-    #
-    #   xdg.portal = {
-    #     enable = true;
-    #     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-    #     config.common.default = "*";
-    #   };
-    # };
+    # Lomiri (Ubuntu Touch), pas dans le cache aarch64 : compilé sur jonquille
+    lomiri.configuration = {
+      c1s.desktop = "lomiri";
+      services.desktopManager.phosh.enable = lib.mkForce false;
+
+      services.xserver.enable = true;
+      services.desktopManager.lomiri.enable = true;
+      services.xserver.displayManager.lightdm.enable = true;
+      services.displayManager = {
+        autoLogin = {
+          enable = true;
+          user = username;
+        };
+        defaultSession = "lomiri";
+      };
+
+      xdg.portal = {
+        enable = true;
+        extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+        config.common.default = "*";
+      };
+    };
     #
     # gnome.configuration = {
     #   services.desktopManager.phosh.enable = lib.mkForce false;

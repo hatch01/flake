@@ -34,6 +34,7 @@ in
       "phosh"
       "plasma-mobile"
       "vibeos"
+      "lomiri"
     ];
     default = "plasma-mobile";
     description = "Desktop environment selected for this c1s configuration.";
