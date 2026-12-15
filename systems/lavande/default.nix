@@ -685,6 +685,7 @@ in
     xournalpp # Annotation PDF & prise de notes au stylet
     pdfarranger # Fusionner, découper et réorganiser des PDF
     # Sécurité & sync
+    gnome-secrets # Coffre-fort KeePass (.kdbx) Libadwaita, plus fluide que KeePassXC au doigt (tous les bureaux)
     keepassxc # Gestionnaire de mots de passe KeePass complet
     nextcloud-client # Client de synchro Nextcloud (fichiers/photos)
     rclone # Sync & montage WebDAV / Nextcloud en CLI
@@ -781,7 +782,6 @@ in
       # 8. Sécurité, 2FA, QR Codes & Vie privée
       authenticator # Générateur 2FA TOTP/HOTP Libadwaita
       numberstation # Authentificateur TOTP pensé mobile
-      gnome-secrets # Coffre-fort KeePass (.kdbx) Libadwaita
       gnome-decoder # Scanner & générateur de QR codes
       metadata-cleaner # Suppression des métadonnées EXIF/mat2
       gnome-obfuscate # Floutage/caviardage d'images
