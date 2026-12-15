@@ -218,18 +218,29 @@ let
     desktop="$2"
     systemctl=${pkgs.systemd}/bin/systemctl
 
-    # SDDM can stop before Plasma's user target is torn down. Phosh's
-    # gnome-session aborts at login if that target is still active.
-    if [ "$desktop" = phosh ] && ! "$systemctl" is-active --quiet phosh.service; then
-      if "$systemctl" is-active --quiet display-manager.service; then
-        "$systemctl" stop display-manager.service
-      fi
+    # switch-to-configuration does not restart the display manager (SDDM,
+    # greetd or phosh): stop the running one and the user's graphical
+    # session first (Phosh's gnome-session aborts at login while Plasma's
+    # target is still up), then start the new configuration's.
+    if [ "$(${pkgs.coreutils}/bin/cat /etc/c1s-desktop 2>/dev/null)" != "$desktop" ]; then
+      for unit in display-manager.service greetd.service phosh.service; do
+        if "$systemctl" is-active --quiet "$unit"; then
+          "$systemctl" stop "$unit"
+        fi
+      done
       if "$systemctl" --user --machine=${username}@.host is-active --quiet graphical-session.target; then
         "$systemctl" --user --machine=${username}@.host stop graphical-session.target
       fi
     fi
 
-    exec "$switch_bin" switch
+    "$switch_bin" switch
+    # greetd runs its autologin session only once per boot otherwise
+    ${pkgs.coreutils}/bin/rm -f /run/greetd.run
+    for unit in display-manager.service greetd.service phosh.service; do
+      if "$systemctl" cat "$unit" >/dev/null 2>&1 && ! "$systemctl" is-active --quiet "$unit"; then
+        "$systemctl" start "$unit" || true
+      fi
+    done
   '';
 
   # Helper de bascule de DE (utilisé par les alias phosh/gnome/lomiri/plasma/vibeos/de)
