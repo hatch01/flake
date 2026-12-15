@@ -80,6 +80,16 @@ let
         propagatedBuildInputs = deps;
 
         postPatch = ''
+          # Qt >= 6.10: private modules must be found explicitly; and Qt no
+          # longer loads PkgConfig for the projects that use pkg_check_modules
+          for f in $(find . -name CMakeLists.txt); do
+            if grep -q pkg_check_modules $f && ! grep -qi 'find_package(PkgConfig' $f; then
+              sed -i '/^project *(.*)/I a find_package(PkgConfig REQUIRED)' $f
+            fi
+            for m in $(grep -ohE 'Qt6?::[A-Za-z]+Private' $f | sed -E 's/Qt6?:://' | sort -u); do
+              sed -i "0,/find_package(Qt6/s//find_package(Qt6 REQUIRED COMPONENTS $m)\nfind_package(Qt6/" $f
+            done
+          done
           find . -name CMakeLists.txt -exec sed -i \
             -e 's|DESTINATION /usr/bin|DESTINATION ''${CMAKE_INSTALL_BINDIR}|' \
             -e 's|qt6/qml|${qt6.qtbase.qtQmlPrefix}|g' \
