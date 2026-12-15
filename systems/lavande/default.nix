@@ -605,8 +605,10 @@ in
 
   # Bascule rapide de DE depuis un terminal du téléphone (sans mot de passe sudo)
   # ou en SSH via les alias `phosh`, `gnome`, `lomiri`, `plasma`, `vibeos`, `de`.
-  # sudo-rs here (configs/common.nix): security.sudo.* is not used.
-  security.sudo-rs.extraRules = [
+  # sudo-rs here (configs/common.nix): security.sudo.* is not used. The last
+  # matching rule wins: mkAfter puts this one after common.nix's
+  # "ALL ALL=(ALL:ALL) SETENV: ALL", which (with targetpw) asks root's password.
+  security.sudo-rs.extraRules = lib.mkAfter [
     {
       groups = [ "wheel" ];
       commands = [
