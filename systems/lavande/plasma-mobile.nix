@@ -15,7 +15,12 @@ let
     # otherwise tapping the icon of an app whose app_id differs from its
     # desktop file name starts a second instance (13-12: two FluffyChat
     # instances fighting over their SQLite database, ~7 W for 1 h 45).
-    patches = (old.patches or [ ]) ++ [ ./plasma-mobile-match-running-apps.patch ];
+    # The quick settings row shown with the drawer half open had empty, dead
+    # tiles: see the patch.
+    patches = (old.patches or [ ]) ++ [
+      ./plasma-mobile-match-running-apps.patch
+      ./plasma-mobile-quicksettings-minimized.patch
+    ];
     postPatch = (old.postPatch or "") + ''
       substituteInPlace envmanager/config.h \
         --replace-fail /usr/share/applications/org.kde.plasma.keyboard.desktop \

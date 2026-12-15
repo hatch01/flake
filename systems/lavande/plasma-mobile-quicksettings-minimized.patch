@@ -1,0 +1,22 @@
+--- a/components/mobileshell/qml/actiondrawer/private/QuickSettings.qml	2026-12-15 08:33:41.864858093 +0100
++++ b/components/mobileshell/qml/actiondrawer/private/QuickSettings.qml	2026-12-15 08:33:41.885555762 +0100
+@@ -84,13 +84,15 @@
+ 
+         Repeater {
+             id: repeater
+-            model: QS.PaginateModel {
+-                sourceModel: root.quickSettingsModel
+-                pageSize: Math.min(root.pageSize, root.minimizedColumns) // HACK: just root.minimizedColumns appears to end up with an empty model?
+-            }
++            // The PaginateModel here handed delegates undefined modelData (empty,
++            // dead tiles until the drawer was fully open); the first
++            // minimizedColumns rows of the source model are all this row needs.
++            model: root.quickSettingsModel
+             delegate: MobileShell.BaseItem {
+                 required property var modelData
++                required property int index
+ 
++                visible: index < root.minimizedColumns
+                 implicitHeight: root.minimizedRowHeight
+                 implicitWidth: root.minimizedColumnWidth
+                 horizontalPadding: (width - Kirigami.Units.gridUnit * 3) / 2
