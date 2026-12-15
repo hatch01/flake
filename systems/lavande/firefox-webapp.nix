@@ -1,7 +1,8 @@
 { pkgs }:
-# A web site as an app: a menu entry that opens it in Firefox kiosk mode (no
-# toolbar, full screen) with its own profile, so that its login stays and it
-# runs beside the ordinary Firefox. Usage:
+# A web site as an app: a menu entry that opens it in its own Firefox window
+# and profile, so that its login stays and it runs beside the ordinary
+# Firefox. Not in kiosk mode: on the phone, Firefox's bar still came back over
+# the full screen page. Usage:
 #
 #   mkFirefoxWebApp {
 #     name = "home-assistant";          # profile and desktop file name
@@ -28,7 +29,7 @@ let
     profile="''${XDG_DATA_HOME:-$HOME/.local/share}/firefox-webapps/${name}"
     ${pkgs.coreutils}/bin/mkdir -p "$profile"
     exec ${pkgs.firefox-mobile}/bin/firefox \
-      --profile "$profile" --new-instance --name ${appId} --kiosk ${pkgs.lib.escapeShellArg url}
+      --profile "$profile" --new-instance --name ${appId} ${pkgs.lib.escapeShellArg url}
   '';
 
   desktopItem = pkgs.makeDesktopItem {
