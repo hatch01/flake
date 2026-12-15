@@ -60,6 +60,9 @@ let
     mpv
     mediainfo
     xrdb
+    swaybg
+    conky
+    bonsai
     busybox
   ];
 in
