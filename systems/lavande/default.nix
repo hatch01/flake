@@ -245,18 +245,9 @@ let
       DEFAULT_DE=plasma-mobile
     fi
 
+    # Each configuration writes its c1s.desktop to /etc/c1s-desktop.
     detect_active() {
-      if ${pkgs.systemd}/bin/systemctl is-active --quiet phosh.service 2>/dev/null; then
-        echo phosh
-        return
-      fi
-      pid="$(${pkgs.systemd}/bin/systemctl show -p MainPID --value display-manager.service 2>/dev/null || true)"
-      case "$(${pkgs.coreutils}/bin/cat "/proc/$pid/comm" 2>/dev/null || true)" in
-        sddm) echo plasma-mobile ;;
-        gdm) echo gnome/vibeos ;;
-        lightdm) echo lomiri ;;
-        *) echo inconnu ;;
-      esac
+      ${pkgs.coreutils}/bin/cat /etc/c1s-desktop 2>/dev/null || echo inconnu
     }
 
     list_des() {
@@ -266,11 +257,7 @@ let
       if [ -d "$SPEC_DIR" ]; then
         for d in "$SPEC_DIR"/*; do
           [ -d "$d" ] || continue
-          name="$(${pkgs.coreutils}/bin/basename "$d")"
-          case "$name" in
-            plasma-mobile) echo "  - plasma (spécialisation plasma-mobile)" ;;
-            *)             echo "  - $name" ;;
-          esac
+          echo "  - $(${pkgs.coreutils}/bin/basename "$d")"
         done
       fi
     }
@@ -280,19 +267,11 @@ let
         list_des
         exit 0
         ;;
-      phosh)
-        LABEL="phosh"
-        ;;
-      gnome|lomiri|vibeos)
-        LABEL="$TARGET"
-        ;;
-      plasma|plasma-mobile)
+      plasma)
         LABEL="plasma-mobile"
         ;;
       *)
-        echo "DE inconnu : '$TARGET'" >&2
-        list_des >&2
-        exit 1
+        LABEL="$TARGET"
         ;;
     esac
     if [ "$LABEL" = "$DEFAULT_DE" ]; then
@@ -372,6 +351,9 @@ in
     ./sleep.nix
     ./ntfy-client.nix
   ];
+
+  # Lu par c1s-switch-de pour savoir quel bureau tourne
+  environment.etc."c1s-desktop".text = config.c1s.desktop;
 
   # libcamera patchée pour les caméras c1s, aussi pour plasma-mobile.nix (Plasma Camera)
   _module.args.libcameraC1s = libcameraC1s;
@@ -814,6 +796,17 @@ in
   # Plasma Mobile is the base profile; Phosh remains available as a fallback.
   specialisation = {
     phosh.configuration.c1s.desktop = "phosh";
+
+    # GNOME Shell mobile (branches mobiles de mutter/gnome-shell, chuangzhu/nixpkgs-gnome-mobile)
+    gnome-mobile.configuration = {
+      imports = [ "${inputs.gnome-mobile}/module.nix" ];
+      c1s.desktop = "gnome-mobile";
+      services.desktopManager.phosh.enable = lib.mkForce false;
+      services.displayManager.autoLogin = {
+        enable = true;
+        user = username;
+      };
+    };
 
     # Lomiri (Ubuntu Touch), pas dans le cache aarch64 : compilé sur jonquille
     lomiri.configuration = {

@@ -29,6 +29,11 @@
       flake = false;
     };
 
+    # GNOME Shell mobile (mutter/gnome-shell mobile branches) for lavande
+    gnome-mobile = {
+      url = "github:chuangzhu/nixpkgs-gnome-mobile";
+      flake = false;
+    };
     vibeos-nix = {
       url = "https://forge.onyx.ovh/eymeric/vibeos-nix/archive/main.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";

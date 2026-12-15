@@ -21,17 +21,16 @@ KNOWN = {
     "plasma": ("Plasma Mobile", "Bureau KDE pour téléphone", "kde-symbolic"),
     "phosh": ("Phosh", "Shell GNOME mobile de Purism", "phone-symbolic"),
     "vibeos": ("VibeOS", "GNOME avec le lanceur et l'extension VibeOS", "video-display-symbolic"),
-    "gnome": ("GNOME", "GNOME Shell classique", "video-display-symbolic"),
+    "gnome-mobile": ("GNOME Shell mobile", "Branche mobile de GNOME Shell", "video-display-symbolic"),
     "lomiri": ("Lomiri", "Shell d'Ubuntu Touch", "phone-symbolic"),
+    "sxmo": ("Sxmo", "Simple X Mobile : sway, menus et boutons", "utilities-terminal-symbolic"),
+    "cutie": ("Cutie Shell", "Shell Qt de Droidian", "phone-symbolic"),
+    "glacier": ("Glacier", "Nemo Mobile, l'équivalent libre de Sailfish", "phone-symbolic"),
 }
 
-# What `c1s-switch-de list` reports as active -> targets it can stand for.
-ACTIVE_ALIASES = {
-    "plasma-mobile": {"plasma"},
-    "phosh": {"phosh"},
-    "gnome/vibeos": {"gnome", "vibeos"},
-    "lomiri": {"lomiri"},
-}
+
+def target_name(name):
+    return "plasma" if name == "plasma-mobile" else name
 
 
 def read_desktops():
@@ -41,11 +40,9 @@ def read_desktops():
     for line in out.splitlines():
         line = line.strip()
         if line.startswith("DE actif"):
-            active = ACTIVE_ALIASES.get(line.split(":", 1)[1].strip(), set())
+            active = {target_name(line.split(":", 1)[1].strip())}
         elif line.startswith("- "):
-            name = line[2:].split()[0]
-            if name == "plasma-mobile":
-                name = "plasma"
+            name = target_name(line[2:].split()[0])
             if name not in targets:
                 targets.append(name)
     return active, targets

@@ -35,6 +35,10 @@ in
       "plasma-mobile"
       "vibeos"
       "lomiri"
+      "gnome-mobile"
+      "sxmo"
+      "cutie"
+      "glacier"
     ];
     default = "plasma-mobile";
     description = "Desktop environment selected for this c1s configuration.";
