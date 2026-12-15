@@ -34,6 +34,7 @@ in
         antigravity-cli
         antigravity-ide
         claude-code
+        codex
         opencode
         opencode-desktop
       ]
