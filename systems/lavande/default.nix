@@ -398,15 +398,17 @@ in
   # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
   # post-quantum identity, as on the other hosts (secrets/agenix-rules.nix)
   age.identityPaths = [ "/etc/age/key" ];
-  age.secrets = lib.mkForce (mkSecrets {
-    rootPassword = { };
-    # PIN1 of the SIM: s5123-cpd enters it itself when the modem asks for it
-    simPin.path = "/var/lib/s5123/sim-pin";
-  }
-  # ntfy access token for ntfy-client.nix, once the user has created it
-  // lib.optionalAttrs (builtins.pathExists ../../secrets/lavande/ntfyToken.age) {
-    ntfyToken.owner = username;
-  });
+  age.secrets = lib.mkForce (mkSecrets (
+    {
+      rootPassword = { };
+      # PIN1 of the SIM: s5123-cpd enters it itself when the modem asks for it
+      simPin.path = "/var/lib/s5123/sim-pin";
+    }
+    # ntfy access token for ntfy-client.nix, once the user has created it
+    // lib.optionalAttrs (builtins.pathExists ../../secrets/lavande/ntfyToken.age) {
+      ntfyToken.owner = username;
+    }
+  ));
   disabledModules = [ ../../configs/wifi.nix ];
   programs.msmtp.enable = false;
   programs.firefox.enable = lib.mkForce false;
