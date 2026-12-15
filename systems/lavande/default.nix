@@ -626,7 +626,14 @@ in
     # Matrix : tous les clients, pour comparer (FluffyChat/Element via mobileAppLaunchers)
     fractal # Client Matrix GTK4 natif
     kdePackages.neochat # Client Matrix Kirigami
-    cinny-desktop # Client Matrix Cinny (Tauri)
+    # Client Matrix Cinny (Tauri), sans sa barre de titre (titre, agrandir,
+    # fermer) : inutile sur un téléphone où la fenêtre est plein écran.
+    (cinny-desktop.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace src/lib.rs \
+          --replace-fail '.title("Cinny")' '.title("Cinny").decorations(false)'
+      '';
+    }))
     # Messageries sans équivalent KDE
     flare-signal # Client Signal GTK4/Libadwaita
     telegram-desktop # Client Telegram officiel
