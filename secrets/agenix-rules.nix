@@ -54,6 +54,7 @@ let
     // defineSecrets "lavande" [
       "rootPassword"
       "simPin"
+      "ntfyToken"
     ]
     // defineSecrets "jonquille" [
       "rootPassword"
