@@ -655,6 +655,7 @@ in
   ]
   ++ (with pkgs; [
     # Cartes & navigation (Qt/SDL, sans équivalent propre à un bureau)
+    gnome-maps # Cartes GNOME / OpenStreetMap (tous les bureaux, même Plasma)
     organicmaps # Cartes & navigation GPS hors-ligne
     pure-maps # Navigation GPS vectorielle & recherche POI
     osmscout-server # Backend cartes/routage hors-ligne pour Pure Maps
@@ -727,7 +728,6 @@ in
     ++ (with pkgs; [
       # 1. Transports
       diebahn # Railway / DieBahn (horaires & itinéraires trains/TC)
-      gnome-maps # Cartes GNOME / OpenStreetMap
       # 2. Essentiels Téléphone & PIM
       calls # Appels téléphoniques Phosh/GNOME
       chatty # SMS/MMS
