@@ -59,6 +59,7 @@ let
     sfeed
     mpv
     mediainfo
+    xrdb
     busybox
   ];
 in
@@ -101,7 +102,21 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   postInstall = ''
+    # Note 20 / Galaxy Note20 5G (samsung,c1s): its device profile
+    cat > "$out/bin/sxmo_deviceprofile_samsung,c1s.sh" <<'PROFILE'
+    #!/bin/sh
+    export SXMO_MONITOR="DSI-1"
+    export SXMO_POWER_BUTTON="1:1:gpio-keys"
+    export SXMO_VOLUME_BUTTON="1:1:gpio-keys"
+    export SXMO_SWAY_SCALE="3"
+    PROFILE
+    chmod +x "$out/bin/sxmo_deviceprofile_samsung,c1s.sh"
+
+    # greetd starts the session without a login shell: the data directories
+    # (default hooks, appcfg) are not on XDG_DATA_DIRS otherwise
     makeWrapper $out/bin/sxmo_swayinit.sh $out/bin/sxmo-session \
+      --prefix XDG_DATA_DIRS : $out/share:/run/current-system/sw/share \
+      --prefix PATH : $out/share/sxmo/default_hooks \
       --prefix PATH : $out/bin:${lib.makeBinPath runtimeDeps}
     substituteInPlace $out/share/wayland-sessions/swmo.desktop \
       --replace-fail "Exec=sxmo_swayinit.sh" "Exec=$out/bin/sxmo-session"
