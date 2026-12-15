@@ -351,6 +351,7 @@ in
     ./sleep.nix
     ./ntfy-client.nix
     ./shells/sxmo/module.nix
+    ./shells/cutie/module.nix
   ];
 
   # Lu par c1s-switch-de pour savoir quel bureau tourne
@@ -811,6 +812,9 @@ in
 
     # Sxmo (Simple X Mobile, version sway) : shells/sxmo
     sxmo.configuration.c1s.desktop = "sxmo";
+
+    # Cutie Shell (Droidian) : shells/cutie
+    cutie.configuration.c1s.desktop = "cutie";
 
     # Lomiri (Ubuntu Touch), pas dans le cache aarch64 : compilé sur jonquille
     lomiri.configuration = {
