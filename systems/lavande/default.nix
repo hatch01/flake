@@ -587,7 +587,8 @@ in
 
   # Bascule rapide de DE depuis un terminal du téléphone (sans mot de passe sudo)
   # ou en SSH via les alias `phosh`, `gnome`, `lomiri`, `plasma`, `vibeos`, `de`.
-  security.sudo.extraRules = [
+  # sudo-rs here (configs/common.nix): security.sudo.* is not used.
+  security.sudo-rs.extraRules = [
     {
       groups = [ "wheel" ];
       commands = [
