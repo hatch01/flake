@@ -664,7 +664,6 @@ in
     pdfarranger # Fusionner, découper et réorganiser des PDF
     # Sécurité & sync
     keepassxc # Gestionnaire de mots de passe KeePass complet
-    syncthing # Synchronisation continue de dossiers entre appareils
     nextcloud-client # Client de synchro Nextcloud (fichiers/photos)
     rclone # Sync & montage WebDAV / Nextcloud en CLI
     vdirsyncer # Sync CardDAV/CalDAV CLI (Nextcloud Contacts/Agenda)
