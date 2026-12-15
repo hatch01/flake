@@ -3,7 +3,6 @@
   lib,
   pkgs,
   username,
-  libcameraC1s,
   ...
 }:
 
@@ -111,17 +110,9 @@ in
       krecorder # Dictaphone
       koko # Galerie photo
       spectacle # Captures et enregistrements d'écran
-      # Appareil photo Plasma Mobile sur libcamera direct : ISO, temps d'exposition, EV, balance des blancs
-      # libcamera 0.8 renamed CameraLocation* to Location*. The patch sends what the
-      # settings promise (ISO, white balance, contrast, saturation were a TODO) and the
-      # Manual modes libcamera 0.8 needs for exposure time and gain to apply.
-      ((plasma-camera.override { libcamera = libcameraC1s; }).overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./plasma-camera-apply-settings.patch ];
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace src/plasmacamera.cpp \
-            --replace-fail properties::CameraLocation properties::Location
-        '';
-      }))
+      # Appareil photo : GNOME Camera (Snapshot) plutôt que Plasma Camera, même
+      # sous Plasma (plus fluide sur le c1s, via PipeWire et libcamera SoftISP)
+      pkgs.snapshot
       # Sécurité & QR
       keysmith # Codes 2FA TOTP/HOTP
       qrca # Scanner de QR codes
