@@ -28,6 +28,12 @@ let
   });
 in
 {
+  options.c1s.experimentalDesktops = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Include the desktops being tried out (GNOME Shell mobile, Sxmo, Cutie, Lomiri) as specialisations.";
+  };
+
   options.c1s.desktop = lib.mkOption {
     type = lib.types.enum [
       "phosh"

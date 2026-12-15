@@ -329,8 +329,15 @@ let
     pname = "c1s-desktop-switcher";
     version = "0.1.0";
     dontUnpack = true;
-    nativeBuildInputs = with pkgs; [ wrapGAppsHook4 gobject-introspection copyDesktopItems ];
-    buildInputs = with pkgs; [ gtk4 libadwaita ];
+    nativeBuildInputs = with pkgs; [
+      wrapGAppsHook4
+      gobject-introspection
+      copyDesktopItems
+    ];
+    buildInputs = with pkgs; [
+      gtk4
+      libadwaita
+    ];
     desktopItems = [
       (pkgs.makeDesktopItem {
         name = "c1s-desktop-switcher";
@@ -339,8 +346,18 @@ let
         comment = "Basculer entre Plasma Mobile, Phosh et VibeOS";
         exec = "c1s-desktop-switcher";
         icon = "preferences-desktop";
-        categories = [ "Settings" "System" ];
-        keywords = [ "bureau" "session" "plasma" "phosh" "gnome" "vibeos" ];
+        categories = [
+          "Settings"
+          "System"
+        ];
+        keywords = [
+          "bureau"
+          "session"
+          "plasma"
+          "phosh"
+          "gnome"
+          "vibeos"
+        ];
         extraConfig."X-Purism-FormFactor" = "Workstation;Mobile;";
       })
     ];
@@ -348,7 +365,9 @@ let
       runHook preInstall
       install -Dm755 ${./c1s-desktop-switcher.py} $out/bin/c1s-desktop-switcher
       substituteInPlace $out/bin/c1s-desktop-switcher \
-        --replace-fail "#!/usr/bin/env python3" "#!${pkgs.python3.withPackages (p: [ p.pygobject3 ])}/bin/python3" \
+        --replace-fail "#!/usr/bin/env python3" "#!${
+          pkgs.python3.withPackages (p: [ p.pygobject3 ])
+        }/bin/python3" \
         --replace-fail 'SWITCH = "c1s-switch-de"' 'SWITCH = "${c1sSwitchDe}/bin/c1s-switch-de"'
       runHook postInstall
     '';
@@ -397,17 +416,19 @@ in
   # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
   # post-quantum identity, as on the other hosts (secrets/agenix-rules.nix)
   age.identityPaths = [ "/etc/age/key" ];
-  age.secrets = lib.mkForce (mkSecrets (
-    {
-      rootPassword = { };
-      # PIN1 of the SIM: s5123-cpd enters it itself when the modem asks for it
-      simPin.path = "/var/lib/s5123/sim-pin";
-    }
-    # ntfy access token for ntfy-client.nix, once the user has created it
-    // lib.optionalAttrs (builtins.pathExists ../../secrets/lavande/ntfyToken.age) {
-      ntfyToken.owner = username;
-    }
-  ));
+  age.secrets = lib.mkForce (
+    mkSecrets (
+      {
+        rootPassword = { };
+        # PIN1 of the SIM: s5123-cpd enters it itself when the modem asks for it
+        simPin.path = "/var/lib/s5123/sim-pin";
+      }
+      # ntfy access token for ntfy-client.nix, once the user has created it
+      // lib.optionalAttrs (builtins.pathExists ../../secrets/lavande/ntfyToken.age) {
+        ntfyToken.owner = username;
+      }
+    )
+  );
   disabledModules = [ ../../configs/wifi.nix ];
   programs.msmtp.enable = false;
   programs.firefox.enable = lib.mkForce false;
@@ -557,7 +578,9 @@ in
   programs.kdeconnect = {
     enable = true; # Ouvre les ports 1714-1764 TCP/UDP
     # KDE Connect sous Plasma, Valent (client GTK4/Libadwaita) sous Phosh et VibeOS
-    package = lib.mkDefault (if config.c1s.desktop == "plasma-mobile" then pkgs.kdePackages.kdeconnect-kde else pkgs.valent);
+    package = lib.mkDefault (
+      if config.c1s.desktop == "plasma-mobile" then pkgs.kdePackages.kdeconnect-kde else pkgs.valent
+    );
   };
 
   # Flatpak + dépôt Flathub + unité D-Bus/systemd pour Bazaar (boutique d'apps Phosh)
@@ -696,212 +719,219 @@ in
     bat # cat avec coloration syntaxique
     micro # Éditeur terminal intuitif (raccourcis classiques)
   ])
-  ++ lib.optionals (config.c1s.desktop != "plasma-mobile") ([
-    phoshTour # Visite guidée Phosh (phosh.mobi)
-    pfsOpen # Open File (explorateur de fichiers mobile Phosh)
-  ]
-  ++ (with pkgs; [
-    # 1. Transports
-    diebahn # Railway / DieBahn (horaires & itinéraires trains/TC)
-    gnome-maps # Cartes GNOME / OpenStreetMap
-    # 2. Essentiels Téléphone & PIM
-    calls # Appels téléphoniques Phosh/GNOME
-    chatty # SMS/MMS
-    mmsd-tng # Daemon MMS
-    gnome-contacts # Carnet d'adresses adaptatif
-    gnome-calendar # Agenda adaptatif
-    gnome-clocks # Réveils, minuteurs, chronomètre, fuseaux
-    gnome-calculator # Calculatrice adaptative
-    gnome-weather # Météo GNOME
-    mousam # Météo Libadwaita épurée
-    gnome-solanum # Minuteur Pomodoro tactile
-    health # Suivi santé & activité GNOME
-    # 3. Notes & Tâches
-    iotas # Notes Markdown mobile-first (sync Nextcloud)
-    folio # Prise de notes Markdown Libadwaita
-    gnome-text-editor # Éditeur de texte léger GTK4
-    errands # Gestionnaire de tâches Libadwaita
-    planify # Gestionnaire de tâches & projets (Todoist/CalDAV)
-    # 4. Mail
-    geary # Client mail adaptatif
-    # 5. Web, RSS, Podcasts & Savoir (complète Epiphany)
-    tangram # Conteneur de web-apps isolées Libadwaita
-    newsflash # Lecteur RSS adaptatif
-    gnome-podcasts # Lecteur de podcasts adaptatif
-    papers # Visionneuse PDF/documents GTK4
-    wike # Lecteur Wikipédia Libadwaita
-    dialect # Traducteur Libadwaita (LibreTranslate/Google/DeepL)
-    wordbook # Dictionnaire hors-ligne Libadwaita
-    # 6. Musique, Radio & Audio
-    amberol # Lecteur audio minimaliste et adaptatif
-    gapless # Lecteur musique GTK4 rapide (ex-G4Music)
-    decibels # Lecteur de fichiers audio simple GNOME
-    shortwave # Radio internet Libadwaita
-    monophony # Streaming musique YouTube GTK4
-    mousai # Identification de musique type Shazam
-    gnome-sound-recorder # Dictaphone adaptatif
-    blanket # Bruits blancs & sons d'ambiance
-    # 7. Vidéo, YouTube & Photos
-    livi # Lecteur vidéo mobile-first (μPlayer)
-    showtime # Lecteur vidéo moderne GNOME
-    clapper # Lecteur vidéo GTK4 accéléré OpenGL
-    pipeline # Client YouTube & PeerTube Libadwaita (sans pub)
-    parabolic # Téléchargeur vidéo/audio yt-dlp Libadwaita
-    video-trimmer # Découpage rapide de vidéos
-    loupe # Visionneuse d'images GTK4 tactile (pinch/swipe)
-    snapshot # Appareil photo GTK4 (caméras c1s S5K3J1/2LD/2LA/GW2 via libcamera SoftISP)
-    kooha # Enregistreur d'écran Wayland simple
-    gnome-network-displays # Diffusion d'écran sans fil Miracast/Chromecast
-    # 8. Sécurité, 2FA, QR Codes & Vie privée
-    authenticator # Générateur 2FA TOTP/HOTP Libadwaita
-    numberstation # Authentificateur TOTP pensé mobile
-    gnome-secrets # Coffre-fort KeePass (.kdbx) Libadwaita
-    gnome-decoder # Scanner & générateur de QR codes
-    metadata-cleaner # Suppression des métadonnées EXIF/mat2
-    gnome-obfuscate # Floutage/caviardage d'images
-    collision # Vérification de sommes de contrôle (SHA/MD5)
-    # 9. Fichiers & Partage (localsend & valent via programs.*)
-    portfolio-filemanager # Explorateur de fichiers pensé mobile (Phosh)
-    nautilus # Gestionnaire de fichiers GNOME
-    file-roller # Gestionnaire d'archives
-    warp # Transfert de fichiers chiffré (Magic Wormhole GTK4)
-    fragments # Client BitTorrent Libadwaita
-    # 10. Réglages & Système
-    bazaar # Boutique d'apps Flatpak/Flathub (recommandée Phosh)
-    phosh-mobile-settings # Réglages spécifiques Phosh (clavier, mises en page, capteurs)
-    resources # Moniteur système Libadwaita (CPU, RAM, GPU, batterie)
-    mission-center # Moniteur système détaillé GTK4
-    gnome-power-manager # Statistiques d'alimentation & batterie
-    gnome-disk-utility # Gestionnaire de disques & partitions
-    baobab # Analyseur d'utilisation du disque
-    gnome-logs # Visionneuse des journaux systemd
-    pwvucontrol # Contrôle de volume PipeWire GTK4
-    helvum # Matrice de routage audio PipeWire
-    dconf-editor # Éditeur de clés GSettings/dconf
-    wdisplays # Configuration graphique des écrans Wayland
-    smile # Sélecteur d'émojis rapide
-    gnome-characters # Table des caractères & symboles
-    switcheroo # Convertisseur de formats d'images
-    curtail # Compresseur d'images PNG/JPEG/WebP
-    grim # Capture d'écran Wayland CLI
-    slurp # Sélection de zone à l'écran Wayland
-    wayvnc # Serveur VNC pour compositor wlroots/phoc
-    # 11. Jeux tactiles
-    gnome-2048 # 2048 tactile
-    gnome-sudoku # Sudoku (jouable au doigt ou au S-Pen)
-    gnome-mines # Démineur
-    gnome-chess # Échecs
-    gnome-mahjongg # Mahjong solitaire
-    hitori # Puzzle logique Hitori
-    quadrapassel # Tetris GNOME
-    crosswords # Mots croisés GTK4
-    iagno # Reversi / Othello
-    swell-foop # Puzzle SameGame
-    lightsoff # Puzzle Lights Off
-    gnome-klotski # Casse-tête coulissant Klotski
-    gnome-tetravex # Puzzle Tetravex
-  ]));
+  ++ lib.optionals (config.c1s.desktop != "plasma-mobile") (
+    [
+      phoshTour # Visite guidée Phosh (phosh.mobi)
+      pfsOpen # Open File (explorateur de fichiers mobile Phosh)
+    ]
+    ++ (with pkgs; [
+      # 1. Transports
+      diebahn # Railway / DieBahn (horaires & itinéraires trains/TC)
+      gnome-maps # Cartes GNOME / OpenStreetMap
+      # 2. Essentiels Téléphone & PIM
+      calls # Appels téléphoniques Phosh/GNOME
+      chatty # SMS/MMS
+      mmsd-tng # Daemon MMS
+      gnome-contacts # Carnet d'adresses adaptatif
+      gnome-calendar # Agenda adaptatif
+      gnome-clocks # Réveils, minuteurs, chronomètre, fuseaux
+      gnome-calculator # Calculatrice adaptative
+      gnome-weather # Météo GNOME
+      mousam # Météo Libadwaita épurée
+      gnome-solanum # Minuteur Pomodoro tactile
+      health # Suivi santé & activité GNOME
+      # 3. Notes & Tâches
+      iotas # Notes Markdown mobile-first (sync Nextcloud)
+      folio # Prise de notes Markdown Libadwaita
+      gnome-text-editor # Éditeur de texte léger GTK4
+      errands # Gestionnaire de tâches Libadwaita
+      planify # Gestionnaire de tâches & projets (Todoist/CalDAV)
+      # 4. Mail
+      geary # Client mail adaptatif
+      # 5. Web, RSS, Podcasts & Savoir (complète Epiphany)
+      tangram # Conteneur de web-apps isolées Libadwaita
+      newsflash # Lecteur RSS adaptatif
+      gnome-podcasts # Lecteur de podcasts adaptatif
+      papers # Visionneuse PDF/documents GTK4
+      wike # Lecteur Wikipédia Libadwaita
+      dialect # Traducteur Libadwaita (LibreTranslate/Google/DeepL)
+      wordbook # Dictionnaire hors-ligne Libadwaita
+      # 6. Musique, Radio & Audio
+      amberol # Lecteur audio minimaliste et adaptatif
+      gapless # Lecteur musique GTK4 rapide (ex-G4Music)
+      decibels # Lecteur de fichiers audio simple GNOME
+      shortwave # Radio internet Libadwaita
+      monophony # Streaming musique YouTube GTK4
+      mousai # Identification de musique type Shazam
+      gnome-sound-recorder # Dictaphone adaptatif
+      blanket # Bruits blancs & sons d'ambiance
+      # 7. Vidéo, YouTube & Photos
+      livi # Lecteur vidéo mobile-first (μPlayer)
+      showtime # Lecteur vidéo moderne GNOME
+      clapper # Lecteur vidéo GTK4 accéléré OpenGL
+      pipeline # Client YouTube & PeerTube Libadwaita (sans pub)
+      parabolic # Téléchargeur vidéo/audio yt-dlp Libadwaita
+      video-trimmer # Découpage rapide de vidéos
+      loupe # Visionneuse d'images GTK4 tactile (pinch/swipe)
+      snapshot # Appareil photo GTK4 (caméras c1s S5K3J1/2LD/2LA/GW2 via libcamera SoftISP)
+      kooha # Enregistreur d'écran Wayland simple
+      gnome-network-displays # Diffusion d'écran sans fil Miracast/Chromecast
+      # 8. Sécurité, 2FA, QR Codes & Vie privée
+      authenticator # Générateur 2FA TOTP/HOTP Libadwaita
+      numberstation # Authentificateur TOTP pensé mobile
+      gnome-secrets # Coffre-fort KeePass (.kdbx) Libadwaita
+      gnome-decoder # Scanner & générateur de QR codes
+      metadata-cleaner # Suppression des métadonnées EXIF/mat2
+      gnome-obfuscate # Floutage/caviardage d'images
+      collision # Vérification de sommes de contrôle (SHA/MD5)
+      # 9. Fichiers & Partage (localsend & valent via programs.*)
+      portfolio-filemanager # Explorateur de fichiers pensé mobile (Phosh)
+      nautilus # Gestionnaire de fichiers GNOME
+      file-roller # Gestionnaire d'archives
+      warp # Transfert de fichiers chiffré (Magic Wormhole GTK4)
+      fragments # Client BitTorrent Libadwaita
+      # 10. Réglages & Système
+      bazaar # Boutique d'apps Flatpak/Flathub (recommandée Phosh)
+      phosh-mobile-settings # Réglages spécifiques Phosh (clavier, mises en page, capteurs)
+      resources # Moniteur système Libadwaita (CPU, RAM, GPU, batterie)
+      mission-center # Moniteur système détaillé GTK4
+      gnome-power-manager # Statistiques d'alimentation & batterie
+      gnome-disk-utility # Gestionnaire de disques & partitions
+      baobab # Analyseur d'utilisation du disque
+      gnome-logs # Visionneuse des journaux systemd
+      pwvucontrol # Contrôle de volume PipeWire GTK4
+      helvum # Matrice de routage audio PipeWire
+      dconf-editor # Éditeur de clés GSettings/dconf
+      wdisplays # Configuration graphique des écrans Wayland
+      smile # Sélecteur d'émojis rapide
+      gnome-characters # Table des caractères & symboles
+      switcheroo # Convertisseur de formats d'images
+      curtail # Compresseur d'images PNG/JPEG/WebP
+      grim # Capture d'écran Wayland CLI
+      slurp # Sélection de zone à l'écran Wayland
+      wayvnc # Serveur VNC pour compositor wlroots/phoc
+      # 11. Jeux tactiles
+      gnome-2048 # 2048 tactile
+      gnome-sudoku # Sudoku (jouable au doigt ou au S-Pen)
+      gnome-mines # Démineur
+      gnome-chess # Échecs
+      gnome-mahjongg # Mahjong solitaire
+      hitori # Puzzle logique Hitori
+      quadrapassel # Tetris GNOME
+      crosswords # Mots croisés GTK4
+      iagno # Reversi / Othello
+      swell-foop # Puzzle SameGame
+      lightsoff # Puzzle Lights Off
+      gnome-klotski # Casse-tête coulissant Klotski
+      gnome-tetravex # Puzzle Tetravex
+    ])
+  );
 
   # Android apps via Waydroid (kernel binderfs déjà actif, image arm64
   # téléchargée par `waydroid init`). Audio via le socket Pulse de PipeWire.
   virtualisation.waydroid.enable = true;
 
   # Plasma Mobile is the base profile; Phosh remains available as a fallback.
-  specialisation = {
-    phosh.configuration.c1s.desktop = "phosh";
+  specialisation = lib.mkMerge [
+    {
+      phosh.configuration.c1s.desktop = "phosh";
 
-    # GNOME Shell mobile (branches mobiles de mutter/gnome-shell, chuangzhu/nixpkgs-gnome-mobile)
-    gnome-mobile.configuration = {
-      imports = [ "${inputs.gnome-mobile}/module.nix" ];
-      c1s.desktop = "gnome-mobile";
-      services.desktopManager.phosh.enable = lib.mkForce false;
-      services.displayManager.autoLogin = {
-        enable = true;
-        user = username;
+      #
+      # gnome.configuration = {
+      #   services.desktopManager.phosh.enable = lib.mkForce false;
+      #
+      #   services.desktopManager.gnome.enable = true;
+      #   services.displayManager = {
+      #     gdm.enable = true;
+      #     autoLogin = {
+      #       enable = true;
+      #       user = username;
+      #     };
+      #   };
+      # };
+
+      # VibeOS par-dessus GNOME 51 : apps + launcher + extension + session.
+      vibeos.configuration = {
+        c1s.desktop = "vibeos";
+        services.desktopManager.phosh.enable = lib.mkForce false;
+
+        services.desktopManager.gnome.enable = true;
+        services.displayManager = {
+          gdm.enable = true;
+          autoLogin = {
+            enable = true;
+            user = username;
+          };
+        };
+
+        # mutter patché VibeOS : panneau alimenté pour l'AOD + échelle 3
+        # en 1080 (les 8 patches s'appliquent propres au mutter 51.x).
+        nixpkgs.overlays = [
+          vibeosNix.overlays.mutter-vibeos
+        ];
+
+        # Module et paquets fournis par le flake VibeOS (nixpkgs suivi du flake principal).
+        imports = [ vibeosNix.nixosModules.vibeos ];
+
+        vibeos.enable = true;
+
+        # Le pin mobile-nixos fournit désormais GNOME Shell 51.1 (exigé par
+        # l'extension VibeOS : shell-version ["51"]), la session GDM « vibeos »
+        # reste donc activée par défaut via vibeos.enable = true.
+
+        # Le CallAudio reste celui du device (default.nix, c1sCallAudiod) :
+        # ne PAS activer vibeos.callAudio.exynos ici — les deux services
+        # veulent le nom org.mobian_project.CallAudio.
+
+        # La veille écran-off est assurée pour tous les DE par c1s-sleepd
+        # (./sleep.nix : sleepd VibeOS + décrochage brcmfmac) : pas de
+        # second démon r8s-sleepd ici.
+        vibeos.sleepd.enable = false;
       };
-    };
-
-    # Sxmo (Simple X Mobile, version sway) : shells/sxmo
-    sxmo.configuration.c1s.desktop = "sxmo";
-
-    # Cutie Shell (Droidian) : shells/cutie
-    cutie.configuration.c1s.desktop = "cutie";
-
-    # Lomiri (Ubuntu Touch), pas dans le cache aarch64 : compilé sur jonquille
-    lomiri.configuration = {
-      c1s.desktop = "lomiri";
-      services.desktopManager.phosh.enable = lib.mkForce false;
-
-      services.xserver.enable = true;
-      services.desktopManager.lomiri.enable = true;
-      services.xserver.displayManager.lightdm.enable = true;
-      services.displayManager = {
-        autoLogin = {
+    }
+    # Bureaux à l'essai (c1s.experimentalDesktops), longs à compiler
+    (lib.mkIf config.c1s.experimentalDesktops {
+      # GNOME Shell mobile (branches mobiles de mutter/gnome-shell, chuangzhu/nixpkgs-gnome-mobile)
+      gnome-mobile.configuration = {
+        imports = [ "${inputs.gnome-mobile}/module.nix" ];
+        c1s.desktop = "gnome-mobile";
+        services.desktopManager.phosh.enable = lib.mkForce false;
+        services.displayManager.autoLogin = {
           enable = true;
           user = username;
         };
-        defaultSession = "lomiri";
       };
 
-      xdg.portal = {
-        enable = true;
-        extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-        config.common.default = "*";
-      };
-    };
-    #
-    # gnome.configuration = {
-    #   services.desktopManager.phosh.enable = lib.mkForce false;
-    #
-    #   services.desktopManager.gnome.enable = true;
-    #   services.displayManager = {
-    #     gdm.enable = true;
-    #     autoLogin = {
-    #       enable = true;
-    #       user = username;
-    #     };
-    #   };
-    # };
+      # Sxmo (Simple X Mobile, version sway) : shells/sxmo
+      sxmo.configuration.c1s.desktop = "sxmo";
 
-    # VibeOS par-dessus GNOME 51 : apps + launcher + extension + session.
-    vibeos.configuration = {
-      c1s.desktop = "vibeos";
-      services.desktopManager.phosh.enable = lib.mkForce false;
+      # Cutie Shell (Droidian) : shells/cutie
+      cutie.configuration.c1s.desktop = "cutie";
 
-      services.desktopManager.gnome.enable = true;
-      services.displayManager = {
-        gdm.enable = true;
-        autoLogin = {
+      # Lomiri (Ubuntu Touch), pas dans le cache aarch64 : compilé sur jonquille
+      lomiri.configuration = {
+        c1s.desktop = "lomiri";
+        services.desktopManager.phosh.enable = lib.mkForce false;
+
+        services.xserver.enable = true;
+        services.desktopManager.lomiri.enable = true;
+        services.xserver.displayManager.lightdm.enable = true;
+        services.displayManager = {
+          autoLogin = {
+            enable = true;
+            user = username;
+          };
+          defaultSession = "lomiri";
+        };
+
+        xdg.portal = {
           enable = true;
-          user = username;
+          extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+          config.common.default = "*";
         };
       };
-
-      # mutter patché VibeOS : panneau alimenté pour l'AOD + échelle 3
-      # en 1080 (les 8 patches s'appliquent propres au mutter 51.x).
-      nixpkgs.overlays = [
-        vibeosNix.overlays.mutter-vibeos
-      ];
-
-      # Module et paquets fournis par le flake VibeOS (nixpkgs suivi du flake principal).
-      imports = [ vibeosNix.nixosModules.vibeos ];
-
-      vibeos.enable = true;
-
-      # Le pin mobile-nixos fournit désormais GNOME Shell 51.1 (exigé par
-      # l'extension VibeOS : shell-version ["51"]), la session GDM « vibeos »
-      # reste donc activée par défaut via vibeos.enable = true.
-
-      # Le CallAudio reste celui du device (default.nix, c1sCallAudiod) :
-      # ne PAS activer vibeos.callAudio.exynos ici — les deux services
-      # veulent le nom org.mobian_project.CallAudio.
-
-      # La veille écran-off est assurée pour tous les DE par c1s-sleepd
-      # (./sleep.nix : sleepd VibeOS + décrochage brcmfmac) : pas de
-      # second démon r8s-sleepd ici.
-      vibeos.sleepd.enable = false;
-    };
-  };
+    })
+  ];
 
   system.stateVersion = lib.mkForce "26.11";
 }
