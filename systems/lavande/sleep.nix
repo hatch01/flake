@@ -143,6 +143,14 @@ in
 
   environment.systemPackages = [ c1sSleepd ];
 
+  # Le noyau choisit « deep » (PSCI SYSTEM_SUSPEND) par défaut, mais le
+  # firmware ne rend jamais la main : test du 16-12, ni RTC ni Power ne
+  # réveillent, reboot forcé. Sans le pilote exynos-pm de Samsung (masques de
+  # réveil + poignée de main ACPM avant PSCI) seul s2idle est sûr : on le force
+  # pour tout ce qui écrirait « mem » dans /sys/power/state.
+  boot.kernelParams = [ "mem_sleep_default=s2idle" ];
+  systemd.tmpfiles.rules = [ "w /sys/power/mem_sleep - - - - s2idle" ];
+
   systemd.services.c1s-sleepd = {
     description = "c1s screen-off suspend (VibeOS sleepd)";
     wantedBy = [ "multi-user.target" ];
