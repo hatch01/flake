@@ -174,8 +174,8 @@ in
   # firmware ne rend jamais la main : test du 16-12, ni RTC ni Power ne
   # réveillent, reboot forcé. Sans le pilote exynos-pm de Samsung (masques de
   # réveil + poignée de main ACPM avant PSCI) seul s2idle est sûr : on le force
-  # pour tout ce qui écrirait « mem » dans /sys/power/state.
-  boot.kernelParams = [ "mem_sleep_default=s2idle" ];
+  # pour tout ce qui écrirait « mem » dans /sys/power/state (tmpfiles : la
+  # ligne de commande de la boot image ne reprend pas boot.kernelParams).
   systemd.tmpfiles.rules = [ "w /sys/power/mem_sleep - - - - s2idle" ];
 
   systemd.services.c1s-sleepd = {

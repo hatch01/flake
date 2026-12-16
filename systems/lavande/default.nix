@@ -407,7 +407,17 @@ in
   # démon ait pu le nourrir et le tue (SIGABRT). Le 16-12 il a tué journald,
   # udevd, networkd, resolved, oomd, timesyncd et logind : la session Plasma a
   # perdu son siège et le téléphone ne rallumait plus l'écran (reboot forcé).
-  systemd.settings.Manager.ServiceWatchdogs = false;
+  # (not a system.conf key, and the boot image's command line does not take
+  # lavande's kernelParams: `systemctl service-watchdogs no` once at boot)
+  systemd.services.c1s-no-service-watchdogs = {
+    description = "Turn off per-service watchdogs (s2idle outlasts them)";
+    wantedBy = [ "sysinit.target" ];
+    unitConfig.DefaultDependencies = false;
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.systemd}/bin/systemctl service-watchdogs no";
+    };
+  };
 
   # GNOME Calls n'est pas dans les caches pour aarch64 et ses tests lancent
   # bwrap, qui ne peut pas créer de namespaces dans le sandbox de build
