@@ -133,7 +133,10 @@ in
     aod_clock=false
     # the modem's start-up file requests come in the first minutes
     boot_grace=150
-    poll=10
+    # the panel's DPMS is polled (no event under Plasma): the touchscreen,
+    # inhibited while the screen is off, came back up to 10 s after the
+    # power key (16-12, "5 s of dead touch"). Read every second while awake.
+    poll=1
     # s2idle only: deep (PSCI SYSTEM_SUSPEND) is untested on the Exynos 990
     state=freeze
   '';
