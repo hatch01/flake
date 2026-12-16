@@ -79,6 +79,27 @@ in
       Indexing-Enabled=false
     '';
 
+    # Screen off after 60 s, 10 s once locked: c1s-sleepd suspends the phone
+    # only when the panel is off. The locked timeout only counts when
+    # TurnOffDisplayWhenIdle is on; with it off (as found 16-12) a locked
+    # phone kept its screen lit and never slept.
+    environment.etc."xdg/powerdevilrc".text = ''
+      [AC][Display]
+      TurnOffDisplayWhenIdle=true
+      TurnOffDisplayIdleTimeoutSec=60
+      TurnOffDisplayIdleTimeoutWhenLockedSec=10
+
+      [Battery][Display]
+      TurnOffDisplayWhenIdle=true
+      TurnOffDisplayIdleTimeoutSec=60
+      TurnOffDisplayIdleTimeoutWhenLockedSec=10
+
+      [LowBattery][Display]
+      TurnOffDisplayWhenIdle=true
+      TurnOffDisplayIdleTimeoutSec=60
+      TurnOffDisplayIdleTimeoutWhenLockedSec=10
+    '';
+
     # Spacebar takes SMS and MMS through the telephony daemon of plasma-dialer:
     # mmsd-tng, there for Chatty, would consume the MMS notifications first.
     systemd.user.services.mmsd.wantedBy = lib.mkForce [ ];
