@@ -877,6 +877,16 @@ in
 
         vibeos.enable = true;
 
+      # vibeos-nix drops each package's gschemas.compiled and counts on NixOS
+      # compiling the system schemas, which it does not: vibeos-launcher found
+      # no vibeos.Shell schema and crashed in a loop (lock screen dead).
+      # Compile them in system-path, as wrapGAppsHook would for an app.
+      environment.extraSetup = ''
+        if [ -w "$out/share/glib-2.0/schemas" ]; then
+          ${pkgs.buildPackages.glib.dev}/bin/glib-compile-schemas "$out/share/glib-2.0/schemas"
+        fi
+      '';
+
         # Le pin mobile-nixos fournit désormais GNOME Shell 51.1 (exigé par
         # l'extension VibeOS : shell-version ["51"]), la session GDM « vibeos »
         # reste donc activée par défaut via vibeos.enable = true.
