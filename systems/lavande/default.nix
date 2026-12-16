@@ -402,6 +402,12 @@ in
   # complet (bus figé par un test caméra, etc.) redémarre le téléphone tout seul
   # au lieu de le laisser écran noir jusqu'à Power + Volume bas.
   systemd.settings.Manager.RuntimeWatchdogSec = "30s";
+  # Mais pas de watchdog *par service* : au réveil d'une veille s2idle de plus
+  # de 3 min, PID 1 voit l'échéance WatchdogSec=3min dépassée avant que le
+  # démon ait pu le nourrir et le tue (SIGABRT). Le 16-12 il a tué journald,
+  # udevd, networkd, resolved, oomd, timesyncd et logind : la session Plasma a
+  # perdu son siège et le téléphone ne rallumait plus l'écran (reboot forcé).
+  systemd.settings.Manager.ServiceWatchdogs = false;
 
   # GNOME Calls n'est pas dans les caches pour aarch64 et ses tests lancent
   # bwrap, qui ne peut pas créer de namespaces dans le sandbox de build
