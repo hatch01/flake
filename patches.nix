@@ -42,10 +42,6 @@
       pr = 598283;
     }
     {
-      name = "cockpit strictdeps";
-      pr = 600989;
-    }
-    {
       name = "liquidsfz";
       pr = 602463;
     }
