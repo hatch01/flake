@@ -15,11 +15,11 @@
 #
 # Validated 13-12 by hand (pm_test freezer/devices, then a real 20 s s2idle
 # woken by the s2mps19 RTC, modem and Wi-Fi fine after):
-#  - brcmfmac (BCM4375, IPC rev7) never ACKs H2D_HOST_D3_INFORM, so its
-#    suspend fails with -EIO and aborts every sleep: the hooks unbind it when
-#    the screen goes off and bind it back when it comes on (firmware reload,
-#    reconnected in ~3 s). Screen off, data goes over LTE, whose packets do
-#    wake the phone (CP2AP_WAKE).
+#  - brcmfmac (BCM4375, IPC rev7) failed its suspend (no D3 ACK) until kernel
+#    patch 0038 (mailbox data over the control ring): the Wi-Fi was unbound at
+#    screen-off. It now stays up while the phone sleeps. Measured 16-12, screen
+#    off: unbound (data over LTE, the CP waking the AP every 2-3 s) ~1130 mA,
+#    kept ~350 mA. No wake-on-WLAN yet: Wi-Fi traffic waits for the next wake.
 #  - s5123-cp refuses with -EBUSY while the PCIe link is up (~100 ms every
 #    few seconds): sleepd tries again.
 let
@@ -32,7 +32,7 @@ let
         confFile = "r8s-sleepd.conf";
         confPath = "/etc/c1s-sleepd.conf";
         nosleepArg = "c1s.nosleep";
-        # brcmfmac is unbound while the screen is off: no Wi-Fi wake IRQ
+        # no wake-on-WLAN set up yet: no Wi-Fi wake IRQ
         wifiWakeIrq = "none";
       };
 
@@ -41,30 +41,6 @@ let
     patches = (old.patches or [ ]) ++ [ ./sleepd-panel-dpms.patch ];
   });
 
-  wifiHook = pkgs.writeShellScript "c1s-sleep-wifi" ''
-    set -u
-    export PATH=${pkgs.coreutils}/bin
-    drv=/sys/bus/pci/drivers/brcmfmac
-    state=/run/c1s-sleepd/wifi-unbound
-    mkdir -p /run/c1s-sleepd
-    case "''${1:-}" in
-      before)
-        for dev in "$drv"/0000:*; do
-          [ -e "$dev" ] || continue
-          id=''${dev##*/}
-          echo "$id" >> "$state"
-          echo "$id" > "$drv/unbind"
-        done
-        ;;
-      after)
-        [ -f "$state" ] || exit 0
-        sort -u "$state" | while read -r id; do
-          [ -e "$drv/$id" ] || echo "$id" > "$drv/bind"
-        done
-        rm -f "$state"
-        ;;
-    esac
-  '';
   # Doze, as Android does it: screen off, the session's apps are frozen (cgroup
   # v2 freezer) so that they stop talking over LTE. Every packet wakes the CP,
   # which wakes the AP (CP2AP_WAKE), and the 5 s awake after each wake let them
@@ -133,14 +109,12 @@ let
     case "''${1:-}" in
       before)
         ${touchHook} 1
-        ${wifiHook} before
-        ${doze} start
+            ${doze} start
         ;;
       after)
         ${touchHook} 0
         ${doze} stop
-        ${wifiHook} after
-        ;;
+            ;;
     esac
   '';
 in
