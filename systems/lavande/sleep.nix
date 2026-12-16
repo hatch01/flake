@@ -50,9 +50,26 @@ let
   # the modem and its daemons, which are never frozen, nor are alarms.
   dozeUser = username;
   dozeFlag = "/run/c1s-sleepd/doze";
+  # Mobile data goes down with them: over LTE every packet still wakes the AP
+  # through the CP (16-12: data on ~350 mA and asleep 48 % of the time, data
+  # off ~280 mA and asleep throughout). The modem stays registered, so calls
+  # and SMS still come in; Wi-Fi stays up. Data comes back for each sync and
+  # when the screen comes on.
+  gsmFlag = "/run/c1s-sleepd/gsm";
   doze = pkgs.writeShellScript "c1s-doze" ''
     set -u
-    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin
+    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin
+    data_down() {
+      con=$(nmcli -t -f NAME,TYPE connection show --active | awk -F: '$2 == "gsm" { print $1; exit }')
+      [ -n "$con" ] || return 0
+      printf '%s' "$con" > ${gsmFlag}
+      nmcli connection down "$con" >/dev/null 2>&1
+    }
+    data_up() {
+      [ -e ${gsmFlag} ] || return 0
+      nmcli connection up "$(cat ${gsmFlag})" >/dev/null 2>&1
+      rm -f ${gsmFlag}
+    }
     # telephony, alarms and the session plumbing stay awake
     keep() {
       case "$1" in
@@ -75,19 +92,29 @@ let
         mkdir -p /run/c1s-sleepd
         touch ${dozeFlag}
         set_frozen 1
+        data_down
         systemctl start --no-block c1s-doze-sync.timer
         ;;
       stop)
         rm -f ${dozeFlag}
         systemctl stop --no-block c1s-doze-sync.timer
+        data_up &
         set_frozen 0
+        wait
         ;;
       sync)
         [ -e ${dozeFlag} ] || exit 0
+        systemd-inhibit --what=sleep --who=c1s-doze --why="apps syncing" "$0" sync-awake
+        ;;
+      sync-awake)
+        data_up
         set_frozen 0
-        systemd-inhibit --what=sleep --who=c1s-doze --why="apps syncing" sleep 30
+        sleep 30
         # the screen may have come on meanwhile
-        [ -e ${dozeFlag} ] && set_frozen 1
+        if [ -e ${dozeFlag} ]; then
+          set_frozen 1
+          data_down
+        fi
         ;;
     esac
   '';
