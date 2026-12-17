@@ -678,6 +678,7 @@ in
     pure-maps # Navigation GPS vectorielle & recherche POI
     osmscout-server # Backend cartes/routage hors-ligne pour Pure Maps
     mepo # Visionneuse OSM rapide pensée pour mobile
+    comaps # Cartes hors ligne + itinéraires (successeur communautaire d'Organic Maps)
     # Matrix : tous les clients, pour comparer (FluffyChat/Element via mobileAppLaunchers)
     fractal # Client Matrix GTK4 natif
     kdePackages.neochat # Client Matrix Kirigami
