@@ -1,0 +1,16 @@
+--- a/image/sleepd/sleepd.c
++++ b/image/sleepd/sleepd.c
+@@ -1000,6 +1000,13 @@
+ 	g_autofree char *why = blocker ();
+ 	note_held (why);
+ 	if (why) {
++		/* audio playing with the screen off (music): before_sleep now, not at the
++		 * first sleep, so the apps doze while it plays (it spares the player) */
++		if (d.before_due && !d.before &&
++		    (g_str_has_prefix (why, "audio (") || !strcmp (why, "Bluetooth audio"))) {
++			d.before_due = FALSE;
++			before_start ();
++		}
+ 		/* inhibitors, calls and PCMs say nothing when they end: look again */
+ 		schedule (d.poll * 1000);
+ 		return;

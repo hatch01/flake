@@ -38,7 +38,11 @@ let
 
   # Under Plasma Mobile there is no org.gnome.ScreenSaver: follow the panel's DPMS.
   c1sSleepd = sleepd.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./sleepd-panel-dpms.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./sleepd-panel-dpms.patch
+      # audio holds it awake (music, screen off): doze anyway, see below
+      ./sleepd-doze-on-audio.patch
+    ];
   });
 
   # Doze, as Android does it: screen off, the session's apps are frozen (cgroup
@@ -56,10 +60,27 @@ let
   # and SMS still come in; Wi-Fi stays up. Data comes back for each sync and
   # when the screen comes on.
   gsmFlag = "/run/c1s-sleepd/gsm";
+  # Music with the screen off never lets the phone sleep, and the apps used to
+  # stay thawed meanwhile (17-12: Riff over Bluetooth, Firefox, Cinny and
+  # Waydroid all awake at ~1 A). sleepd now dozes when audio holds it awake:
+  # the units playing audio (PipeWire output streams that run) stay thawed,
+  # and mobile data stays up while they play (streaming).
   doze = pkgs.writeShellScript "c1s-doze" ''
     set -u
-    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin
+    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin
+    # the units with a PipeWire output stream that runs (music, a video)
+    players() {
+      PIPEWIRE_RUNTIME_DIR=/run/user/$(id -u ${dozeUser}) pw-dump 2>/dev/null \
+        | jq -r '.[] | select(.type == "PipeWire:Interface:Node") | .info
+            | select(.props["media.class"] == "Stream/Output/Audio" and .state == "running")
+            | .props["application.process.id"] // empty' \
+        | while read -r pid; do
+          # "0::<path>"; the path may hold ":" (app-dbus-:1.2-...)
+          cg=$(sed -n 's/^0:://p' "/proc/$pid/cgroup" 2>/dev/null) && [ -n "$cg" ] && basename "$cg"
+        done
+    }
     data_down() {
+      [ -z "$(players)" ] || return 0
       con=$(nmcli -t -f NAME,TYPE connection show --active | awk -F: '$2 == "gsm" { print $1; exit }')
       [ -n "$con" ] || return 0
       printf '%s' "$con" > ${gsmFlag}
@@ -72,6 +93,7 @@ let
     }
     # telephony, alarms and the session plumbing stay awake
     keep() {
+      case " $playing " in *" $1 "*) return 0 ;; esac
       case "$1" in
         *Calls* | *Chatty* | *modem.daemon* | *telephony.daemon* | mmsd* | exynos-callaudiod* | \
           *kclockd* | dbus* | app-dbus* | dconf* | xdg-* | geoclue* | obex* | *secretservice*) return 0 ;;
@@ -81,7 +103,11 @@ let
     # systemd's own freezer (cgroup v2), one unit at a time
     set_frozen() {
       verb=thaw
-      [ "$1" = 1 ] && verb=freeze
+      playing=
+      if [ "$1" = 1 ]; then
+        verb=freeze
+        playing=$(players | tr '\n' ' ')
+      fi
       systemctl --user -M ${dozeUser}@ list-units --plain --no-legend --state=running 'app-*' \
         | while read -r unit _; do
           keep "$unit" || systemctl --user -M ${dozeUser}@ "$verb" "$unit" 2>/dev/null
