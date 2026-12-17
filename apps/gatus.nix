@@ -220,12 +220,12 @@ in
               ++ [
                 # nichihachi
                 (mkGatusCheck {
-                  name = "Immich nichihachi";
+                  name = "Immich Nichi Hachi";
                   url = "https://immich.nichihachi.net";
                   group = "nichihachi";
                 })
                 (mkGatusCheck {
-                  name = "Nextcloud nichihachi";
+                  name = "Nextcloud Nichi Hachi";
                   url = "https://nextcloud.nichihachi.net/status.php";
                   conditions = [
                     "[BODY].installed == true"
@@ -235,12 +235,12 @@ in
                   group = "nichihachi";
                 })
                 (mkGatusCheck {
-                  name = "VaultWarden nichihachi";
+                  name = "VaultWarden Nichi Hachi";
                   url = "https://vw.nichihachi.net";
                   group = "nichihachi";
                 })
                 (mkGatusCheck {
-                  name = "Grafana nichihachi";
+                  name = "Grafana Nichi Hachi";
                   url = "https://grafana.nichihachi.net/api/health";
                   conditions = [
                     "[BODY].database == ok"
@@ -249,11 +249,36 @@ in
                   group = "nichihachi";
                 })
                 (mkGatusCheck {
-                  name = "matrix synapse nichihachi";
+                  name = "Matrix Synapse Nichi Hachi";
                   url = "https://nichihachi.net/health";
                   conditions = [
                     "[BODY] == OK"
                   ];
+                  group = "nichihachi";
+                })
+                (mkGatusCheck {
+                  name = "Dockge Nichi Hachi";
+                  url = "https://dockge.nichihachi.net";
+                  group = "nichihachi";
+                })
+                (mkGatusCheck {
+                  name = "Forgejo Nichi Hachi";
+                  url = "https://git.nichihachi.net";
+                  group = "nichihachi";
+                })
+                (mkGatusCheck {
+                  name = "Languagetool Nichi Hachi";
+                  url = "https://languagetool.nichihachi.net";
+                  group = "nichihachi";
+                })
+                (mkGatusCheck {
+                  name = "Wakapi Nichi Hachi";
+                  url = "https://wakapi.nichihachi.net";
+                  group = "nichihachi";
+                })
+                (mkGatusCheck {
+                  name = "NTFY Nichi Hachi";
+                  url = "https://ntfy.nichihachi.net";
                   group = "nichihachi";
                 })
               ]
