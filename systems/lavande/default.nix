@@ -683,15 +683,19 @@ in
     kdePackages.neochat # Client Matrix Kirigami
     # Client Matrix Cinny (Tauri), sans sa barre de titre (titre, agrandir,
     # fermer) : inutile sur un téléphone où la fenêtre est plein écran.
-    # Son de notification : l'AudioContext reprend au premier son et ne se
-    # suspend plus jamais ; WebKit envoie alors du silence en continu à
-    # PipeWire (~30 % d'un cœur, sortie audio ouverte : sleepd ne met plus
-    # le téléphone en veille). On le suspend dès que le son est fini.
+    # Sons (notification, invitation) : chaque AudioContext démarre « running »
+    # à sa création et ne se suspend plus jamais ; WebKit envoie alors du
+    # silence en continu à PipeWire (~30 % d'un cœur, sortie audio ouverte :
+    # sleepd ne met plus le téléphone en veille, 16 et 17-12). On le suspend
+    # dès sa création, puis dès que chaque son est fini.
     ((cinny-desktop.override {
       cinny = cinny.override {
         cinny-unwrapped = cinny-unwrapped.overrideAttrs (old: {
           postPatch = (old.postPatch or "") + ''
             substituteInPlace src/app/hooks/useSound.ts \
+              --replace-fail '    audioContextRef.current = audioContext;' \
+                '    audioContextRef.current = audioContext;
+                audioContext.suspend();' \
               --replace-fail '    source.start();' \
                 '    source.onended = () => { audioContext.suspend(); };
                 source.start();'
