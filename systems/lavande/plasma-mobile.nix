@@ -111,6 +111,9 @@ in
       plasmaMobile
       plasma-nano
       plasma-keyboard
+      # Réglages mobiles (une colonne, pensés pour le vertical) : les Réglages
+      # bureau (systemsettings) gardent un volet latéral qui ne se replie pas.
+      plasma-settings
       # Téléphone & PIM
       plasma-dialer # Appels
       spacebar # SMS/MMS
