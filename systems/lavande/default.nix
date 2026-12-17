@@ -867,6 +867,15 @@ in
   # Android apps via Waydroid (kernel binderfs déjà actif, image arm64
   # téléchargée par `waydroid init`). Audio via le socket Pulse de PipeWire.
   virtualisation.waydroid.enable = true;
+  # Sans CAP_BLOCK_SUSPEND : le system_server d'Android arme ses alarmes avec
+  # EPOLLWAKEUP, et Waydroid gèle son conteneur quand on ne s'en sert pas.
+  # Une alarme tombée juste avant le gel laissait sa source de réveil active
+  # pour toujours : plus aucune veille de 08:03 à 10:20 le 17-12 (~1 A, chaud).
+  # Sans la capacité, le noyau ignore EPOLLWAKEUP. La config LXC est réécrite
+  # par `waydroid init/upgrade` : on la corrige à chaque démarrage.
+  systemd.services.waydroid-container.serviceConfig.ExecStartPre = [
+    "-${pkgs.gnused}/bin/sed -i -E '/^lxc[.]cap[.]keep/ s/ block_suspend//g' /var/lib/waydroid/lxc/waydroid/config"
+  ];
 
   # Plasma Mobile is the base profile; Phosh remains available as a fallback.
   specialisation = lib.mkMerge [
