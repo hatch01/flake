@@ -867,6 +867,17 @@ in
 
   # Android apps via Waydroid (kernel binderfs déjà actif, image arm64
   # téléchargée par `waydroid init`). Audio via le socket Pulse de PipeWire.
+  # Position en intérieur : sans satellite la puce GPS ne donne rien. GeoClue
+  # se localise aussi par les bornes Wi-Fi visibles via BeaconDB (successeur
+  # communautaire de Mozilla Location Service, sans compte), puis le GPS
+  # (NMEA) prend le relais dès qu'il accroche. Choix du 18-12 : les BSSID
+  # voisins partent chez BeaconDB à chaque demande de position.
+  services.geoclue2 = {
+    enableWifi = true;
+    geoProviderUrl = "https://api.beacondb.net/v1/geolocate";
+    submitData = false;
+  };
+
   virtualisation.waydroid.enable = true;
   # Sans CAP_BLOCK_SUSPEND : le system_server d'Android arme ses alarmes avec
   # EPOLLWAKEUP, et Waydroid gèle son conteneur quand on ne s'en sert pas.
