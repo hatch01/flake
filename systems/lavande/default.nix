@@ -22,6 +22,10 @@ let
       ./libcamera-exynos990-csis.patch
       # Plasma Camera aborted in the SoftISP IPA when switching cameras.
       ./libcamera-softisp-stats-race.patch
+      # Contrast detect autofocus for the SoftISP (none upstream in 0.8): a
+      # sharpness measure in the CPU statistics, an Af algorithm in the IPA
+      # and the lens plumbing to the simple pipeline (after pocket-debs).
+      ./libcamera-softisp-autofocus.patch
     ];
   });
 

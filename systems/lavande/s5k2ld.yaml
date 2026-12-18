@@ -19,4 +19,11 @@ algorithms:
         Normal:
           exposureTime: [ 100, 10000, 33000, 66000 ]
           gain:         [ 1.0,   1.0,   1.0,   8.0 ]
+  # Autofocus par contraste (libcamera-softisp-autofocus.patch) sur le moteur
+  # ak7375 de l'objectif principal (grand-angle) : balayage de toute la course (0-4095), puis
+  # recherche fine ; nouvelle recherche quand la scène change. Position
+  # d'usine lue dans l'EEPROM : 1264 (mode manuel, échec de la recherche).
+  - Af:
+      default: 1264
+      mode: continuous
 ...
