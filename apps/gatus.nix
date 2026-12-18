@@ -105,7 +105,7 @@ in
                 })
                 (mkGatusCheck {
                   name = "cockpit";
-                  url = "https://${config.cockpit.domain}/ping";
+                  url = "https://cockpit.${base_domain_name}/ping";
                 })
                 (mkGatusCheck {
                   name = "nextcloud";
