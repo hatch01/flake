@@ -7,6 +7,27 @@
 }:
 
 let
+  # Suggestions de mots (Hunspell de Qt Virtual Keyboard) : plasma-keyboard les
+  # coupe en dur (ImhNoPredictiveText), car Hunspell suit mal le curseur quand
+  # l'appli le déplace (sélection à la souris). Sur le téléphone on tape surtout
+  # au doigt : on les rend, sauf aux champs qui demandent déjà de s'en passer.
+  plasmaKeyboard = pkgs.kdePackages.plasma-keyboard.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/inputlisteneritem.cpp \
+        --replace-fail 'qtHints |= Qt::ImhNoPredictiveText;' ""
+    '';
+  });
+  # Qt VK cherche « <locale>.dic » (fr_FR, en_US…) dans ce chemin.
+  hunspellData = pkgs.runCommand "c1s-hunspell-qtvk" { } ''
+    mkdir -p $out
+    for l in fr_FR fr_CA; do
+      ln -s ${pkgs.hunspellDicts.fr-any}/share/hunspell/fr-toutesvariantes.aff $out/$l.aff
+      ln -s ${pkgs.hunspellDicts.fr-any}/share/hunspell/fr-toutesvariantes.dic $out/$l.dic
+    done
+    ln -s ${pkgs.hunspellDicts.en_US}/share/hunspell/en_US.{aff,dic} $out/
+    ln -s ${pkgs.hunspellDicts.en_GB-ise}/share/hunspell/en_GB.{aff,dic} $out/
+  '';
+
   # hatch01/nixpkgs@c52f1c4b9ac1, until the pinned nixpkgs-patched includes it.
   plasmaMobile = pkgs.kdePackages.plasma-mobile.overrideAttrs (old: {
     # Match running windows to launchers through their desktop file (case,
@@ -33,7 +54,7 @@ let
         }'
       substituteInPlace envmanager/config.h \
         --replace-fail /usr/share/applications/org.kde.plasma.keyboard.desktop \
-          ${pkgs.kdePackages.plasma-keyboard}/share/applications/org.kde.plasma.keyboard.desktop
+          ${plasmaKeyboard}/share/applications/org.kde.plasma.keyboard.desktop
     '';
   });
 in
@@ -110,6 +131,8 @@ in
       TurnOffDisplayIdleTimeoutWhenLockedSec=10
     '';
 
+    environment.sessionVariables.QT_VIRTUALKEYBOARD_HUNSPELL_DATA_PATH = "${hunspellData}";
+
     # Spacebar takes SMS and MMS through the telephony daemon of plasma-dialer:
     # mmsd-tng, there for Chatty, would consume the MMS notifications first.
     systemd.user.services.mmsd.wantedBy = lib.mkForce [ ];
@@ -120,7 +143,7 @@ in
       bluez-qt # QML org.kde.bluezqt, requis par BluetoothInfo du shell mobile
       plasmaMobile
       plasma-nano
-      plasma-keyboard
+      plasmaKeyboard
       # Réglages mobiles (une colonne, pensés pour le vertical) : les Réglages
       # bureau (systemsettings) gardent un volet latéral qui ne se replie pas.
       plasma-settings
