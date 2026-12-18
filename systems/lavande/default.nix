@@ -429,13 +429,16 @@ in
   ];
 
   # Le téléphone hérite de configs/desktop.nix, en désactivant les composants
-  # lourds ou liés aux secrets des PC (wifi, SMTP, GitHub).
+  # lourds ou liés aux secrets des PC (SMTP, GitHub). Il garde les réseaux
+  # Wi-Fi connus (configs/wifi.nix, eduroam compris).
   # post-quantum identity, as on the other hosts (secrets/agenix-rules.nix)
   age.identityPaths = [ "/etc/age/key" ];
   age.secrets = lib.mkForce (
     mkSecrets (
       {
         rootPassword = { };
+        # Known Wi-Fi networks of configs/wifi.nix (eduroam login included)
+        "desktop/wifi".root = true;
         # PIN1 of the SIM: s5123-cpd enters it itself when the modem asks for it
         simPin.path = "/var/lib/s5123/sim-pin";
       }
@@ -445,8 +448,9 @@ in
       }
     )
   );
-  disabledModules = [ ../../configs/wifi.nix ];
   programs.msmtp.enable = false;
+  # Pas de zone de notification dans Plasma Mobile : ktailctl la remplace.
+  hm.services.tailscale-systray.enable = false;
   programs.firefox.enable = lib.mkForce false;
   programs.nix-ld.enable = lib.mkForce false;
   plasma.enable = lib.mkForce false;
@@ -748,6 +752,7 @@ in
     mosh # Shell distant résilient aux coupures 4G/Wi-Fi
     tmux # Multiplexeur de terminal
     tailscale # VPN mesh WireGuard zéro-config
+    ktailctl # Interface Tailscale tactile (Kirigami) : Plasma Mobile n'a ni zone de notification ni tuile Tailscale
     wireguard-tools # Outils WireGuard (wg / wg-quick)
     iperf3 # Mesure de débit réseau
     mtr # Diagnostic traceroute + ping en temps réel
