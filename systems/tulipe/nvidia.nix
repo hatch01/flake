@@ -21,7 +21,7 @@
   nixpkgs.config.cudaSupport = true;
   environment.systemPackages = with pkgs; [
     cudatoolkit
-    nvtopPackages.full
+    nvtop
   ];
 
   services.xserver.videoDrivers = [ "nvidia" ];
