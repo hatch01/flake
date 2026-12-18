@@ -880,6 +880,66 @@ in
 
   virtualisation.waydroid.enable = true;
 
+  # Position pour les applis Android : Waydroid n'en transmet aucune. Tant que
+  # le conteneur tourne (ni arrêté ni gelé), on suit GeoClue (Wi-Fi BeaconDB,
+  # puis GPS) et on pousse chaque position dans Android comme fournisseur de
+  # test (gps, network, fused), par un seul `waydroid shell` qui lit ses
+  # commandes sur stdin. Waydroid fermé ou gelé : plus de client GeoClue, le
+  # GPS s'éteint.
+  systemd.services.c1s-waydroid-location = {
+    description = "Feed GeoClue positions to Waydroid's Android";
+    after = [ "waydroid-container.service" ];
+    wantedBy = [ "multi-user.target" ];
+    path = with pkgs; [
+      config.virtualisation.waydroid.package
+      coreutils
+      gawk
+      util-linux
+      procps
+    ];
+    script = ''
+      providers="gps network fused"
+      state() { waydroid status 2>/dev/null | awk -F'\t' '/^Container:/ { print $2 }'; }
+      booted() { [ "$(timeout 10 waydroid shell -- getprop sys.boot_completed 2>/dev/null)" = 1 ]; }
+      setup() {
+        {
+          echo "appops set 0 MOCK_LOCATION allow"
+          echo "cmd location set-location-enabled true"
+          for p in $providers; do
+            echo "cmd location providers add-test-provider $p"
+            echo "cmd location providers set-test-provider-enabled $p true"
+          done
+        } | timeout 30 waydroid shell >/dev/null 2>&1
+      }
+      feed() {
+        runuser -u ${username} -- env LC_ALL=C stdbuf -oL \
+          ${config.services.geoclue2.package}/libexec/geoclue-2.0/demos/where-am-i -t 0 -a 8 \
+          | awk -v providers="$providers" '
+              /^Latitude:/ { lat = $2 } /^Longitude:/ { lon = $2 }
+              /^Accuracy:/ {
+                gsub(/°/, "", lat); gsub(/°/, "", lon)
+                n = split(providers, p, " ")
+                for (i = 1; i <= n; i++)
+                  printf "cmd location providers set-test-provider-location %s --location %s,%s --accuracy %s\n", p[i], lat, lon, $2
+                fflush()
+              }' \
+          | waydroid shell >/dev/null 2>&1
+      }
+      while true; do
+        if [ "$(state)" = RUNNING ] && booted && setup; then
+          echo "Waydroid running: feeding positions"
+          setsid bash -c "$(declare -f feed); providers='$providers'; feed" &
+          pid=$!
+          while [ "$(state)" = RUNNING ] && kill -0 "$pid" 2>/dev/null; do sleep 10; done
+          kill -- -"$pid" 2>/dev/null
+          wait "$pid" 2>/dev/null
+          echo "Waydroid stopped or frozen: feed stopped"
+        fi
+        sleep 10
+      done
+    '';
+  };
+
   # Plasma Mobile is the base profile; Phosh remains available as a fallback.
   specialisation = lib.mkMerge [
     {
