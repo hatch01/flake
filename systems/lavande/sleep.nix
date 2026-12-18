@@ -60,6 +60,10 @@ let
   # and SMS still come in; Wi-Fi stays up. Data comes back for each sync and
   # when the screen comes on.
   gsmFlag = "/run/c1s-sleepd/gsm";
+  # With no network at all (4G down by the doze, no Wi-Fi), tailscaled kept
+  # retrying its servers and DNS (~960 log lines in 12 min, 18-12) in each
+  # short wake the modem gives: it is frozen until the next sync or screen on.
+  tsFlag = "/run/c1s-sleepd/tailscale";
   # Music with the screen off never lets the phone sleep, and the apps used to
   # stay thawed meanwhile (17-12: Riff over Bluetooth, Firefox, Cinny and
   # Waydroid all awake at ~1 A). sleepd now dozes when audio holds it awake:
@@ -67,7 +71,7 @@ let
   # and mobile data stays up while they play (streaming).
   doze = pkgs.writeShellScript "c1s-doze" ''
     set -u
-    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin:${config.virtualisation.waydroid.package}/bin
+    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin:${pkgs.iproute2}/bin:${config.virtualisation.waydroid.package}/bin
     # the units with a PipeWire output stream that runs (music, a video)
     players() {
       PIPEWIRE_RUNTIME_DIR=/run/user/$(id -u ${dozeUser}) pw-dump 2>/dev/null \
@@ -104,6 +108,15 @@ let
       nmcli connection up "$(cat ${gsmFlag})" >/dev/null 2>&1
       rm -f ${gsmFlag}
     }
+    ts_pause() {
+      [ -z "$(ip route show default)" ] || return 0
+      systemctl freeze tailscaled.service 2>/dev/null && touch ${tsFlag}
+    }
+    ts_resume() {
+      [ -e ${tsFlag} ] || return 0
+      systemctl thaw tailscaled.service 2>/dev/null
+      rm -f ${tsFlag}
+    }
     # telephony, alarms and the session plumbing stay awake
     keep() {
       case " $playing " in *" $1 "*) return 0 ;; esac
@@ -132,12 +145,14 @@ let
         touch ${dozeFlag}
         set_frozen 1
         data_down
+        ts_pause
         flush_waydroid
         systemctl start --no-block c1s-doze-sync.timer
         ;;
       stop)
         rm -f ${dozeFlag}
         systemctl stop --no-block c1s-doze-sync.timer
+        ts_resume
         data_up &
         set_frozen 0
         wait
@@ -147,6 +162,7 @@ let
         systemd-inhibit --what=sleep --who=c1s-doze --why="apps syncing" "$0" sync-awake
         ;;
       sync-awake)
+        ts_resume
         data_up
         set_frozen 0
         sleep 30
@@ -154,6 +170,7 @@ let
         if [ -e ${dozeFlag} ]; then
           set_frozen 1
           data_down
+          ts_pause
         fi
         flush_waydroid
         ;;
