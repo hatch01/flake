@@ -656,6 +656,10 @@ in
   # alone works for GTK but leaves ordinary text blank in Onyx and FluffyChat.
   systemd.tmpfiles.rules = [
     "L /usr/share/fonts - - - - ${pkgs.dejavu_fonts}/share/fonts/truetype"
+    # Satellite (et les autres clients gnss-share) lisent le NMEA sur
+    # /run/gnss-share.sock : c'est notre socket c1s-gnss (plusieurs clients à
+    # la fois, groupe c1s-gnss dont fait partie l'utilisateur).
+    "L+ /run/gnss-share.sock - - - - /run/c1s-gnss/nmea.sock"
   ];
 
   # Apps de chaque bureau : KDE sous Plasma Mobile, GTK/Libadwaita sous Phosh
@@ -687,6 +691,7 @@ in
     osmscout-server # Backend cartes/routage hors-ligne pour Pure Maps
     mepo # Visionneuse OSM rapide pensée pour mobile
     comaps # Cartes hors ligne + itinéraires (successeur communautaire d'Organic Maps)
+    satellite # Satellites GNSS visibles + enregistrement de trace GPX (lit /run/gnss-share.sock)
     # Matrix : tous les clients, pour comparer (FluffyChat/Element via mobileAppLaunchers)
     fractal # Client Matrix GTK4 natif
     kdePackages.neochat # Client Matrix Kirigami
