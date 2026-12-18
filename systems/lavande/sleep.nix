@@ -71,7 +71,7 @@ let
   # and mobile data stays up while they play (streaming).
   doze = pkgs.writeShellScript "c1s-doze" ''
     set -u
-    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin:${pkgs.iproute2}/bin:${config.virtualisation.waydroid.package}/bin
+    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin:${pkgs.iproute2}/bin:${pkgs.util-linux}/bin:${config.virtualisation.waydroid.package}/bin
     # the units with a PipeWire output stream that runs (music, a video)
     players() {
       PIPEWIRE_RUNTIME_DIR=/run/user/$(id -u ${dozeUser}) pw-dump 2>/dev/null \
@@ -117,6 +117,15 @@ let
       systemctl thaw tailscaled.service 2>/dev/null
       rm -f ${tsFlag}
     }
+    # KDE Connect (an app-* unit) was frozen with the rest: the PC then saw the
+    # phone paired but unreachable until someone pressed refresh (18-12).
+    # Announce it again once thawed.
+    kdeconnect_refresh() {
+      cli=${config.programs.kdeconnect.package}/bin/kdeconnect-cli
+      [ -x "$cli" ] || return 0
+      runuser -u ${dozeUser} -- env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u ${dozeUser})/bus \
+        "$cli" --refresh >/dev/null 2>&1 &
+    }
     # telephony, alarms and the session plumbing stay awake
     keep() {
       case " $playing " in *" $1 "*) return 0 ;; esac
@@ -156,6 +165,7 @@ let
         data_up &
         set_frozen 0
         wait
+        kdeconnect_refresh
         ;;
       sync)
         [ -e ${dozeFlag} ] || exit 0
