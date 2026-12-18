@@ -890,6 +890,17 @@ in
   # communautaire de Mozilla Location Service, sans compte), puis le GPS
   # (NMEA) prend le relais dès qu'il accroche. Choix du 18-12 : les BSSID
   # voisins partent chez BeaconDB à chaque demande de position.
+  # Boussole (bcm4775-compass via iio-sensor-proxy) : polkit n'autorise la
+  # réclamer qu'aux sessions actives ; geoclue, service système, se la voyait
+  # refuser (« Sensor claim not allowed ») et ne donnait pas de cap.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function (action, subject) {
+      if (action.id == "net.hadess.SensorProxy.claim-sensor" &&
+          subject.user == "geoclue")
+        return polkit.Result.YES;
+    });
+  '';
+
   services.geoclue2 = {
     enableWifi = true;
     geoProviderUrl = "https://api.beacondb.net/v1/geolocate";
