@@ -17,16 +17,19 @@ let
         --replace-fail 'qtHints |= Qt::ImhNoPredictiveText;' ""
     '';
   });
-  # Qt VK cherche « <locale>.dic » (fr_FR, en_US…) dans ce chemin.
+  # Qt VK cherche « <locale>.dic » (fr_FR, en_US…) là où le wrapper nixpkgs de
+  # plasma-keyboard le pointe : /run/current-system/sw/share/hunspell.
   hunspellData = pkgs.runCommand "c1s-hunspell-qtvk" { } ''
-    mkdir -p $out
+    d=$out/share/hunspell
+    mkdir -p $d
     for l in fr_FR fr_CA; do
-      ln -s ${pkgs.hunspellDicts.fr-any}/share/hunspell/fr-toutesvariantes.aff $out/$l.aff
-      ln -s ${pkgs.hunspellDicts.fr-any}/share/hunspell/fr-toutesvariantes.dic $out/$l.dic
+      ln -s ${pkgs.hunspellDicts.fr-any}/share/hunspell/fr-toutesvariantes.aff $d/$l.aff
+      ln -s ${pkgs.hunspellDicts.fr-any}/share/hunspell/fr-toutesvariantes.dic $d/$l.dic
     done
-    ln -s ${pkgs.hunspellDicts.en_US}/share/hunspell/en_US.{aff,dic} $out/
-    ln -s ${pkgs.hunspellDicts.en_GB-ise}/share/hunspell/en_GB.{aff,dic} $out/
+    ln -s ${pkgs.hunspellDicts.en_US}/share/hunspell/en_US.{aff,dic} $d/
+    ln -s ${pkgs.hunspellDicts.en_GB-ise}/share/hunspell/en_GB.{aff,dic} $d/
   '';
+
 
   # hatch01/nixpkgs@c52f1c4b9ac1, until the pinned nixpkgs-patched includes it.
   plasmaMobile = pkgs.kdePackages.plasma-mobile.overrideAttrs (old: {
@@ -131,7 +134,6 @@ in
       TurnOffDisplayIdleTimeoutWhenLockedSec=10
     '';
 
-    environment.sessionVariables.QT_VIRTUALKEYBOARD_HUNSPELL_DATA_PATH = "${hunspellData}";
 
     # Spacebar takes SMS and MMS through the telephony daemon of plasma-dialer:
     # mmsd-tng, there for Chatty, would consume the MMS notifications first.
@@ -144,6 +146,7 @@ in
       plasmaMobile
       plasma-nano
       plasmaKeyboard
+      hunspellData # dictionnaires des suggestions
       # Réglages mobiles (une colonne, pensés pour le vertical) : les Réglages
       # bureau (systemsettings) gardent un volet latéral qui ne se replie pas.
       plasma-settings
