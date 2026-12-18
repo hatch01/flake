@@ -104,6 +104,10 @@ in
                   conditions = [ "[BODY].status == OK" ];
                 })
                 (mkGatusCheck {
+                  name = "cockpit";
+                  url = "https://${config.cockpit.domain}/ping";
+                })
+                (mkGatusCheck {
                   name = "nextcloud";
                   url = "https://${config.nextcloud.domain}/status.php";
                   conditions = [
