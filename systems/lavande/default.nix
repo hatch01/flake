@@ -26,6 +26,10 @@ let
       # sharpness measure in the CPU statistics, an Af algorithm in the IPA
       # and the lens plumbing to the simple pipeline (after pocket-debs).
       ./libcamera-softisp-autofocus.patch
+      # pocket-debs: the GPU debayer took its statistics over the top left
+      # corner of the frame (output size), not the part it shows: exposure,
+      # white balance and the autofocus followed that corner.
+      ./libcamera-debayer-egl-stats-window.patch
     ];
   });
 
