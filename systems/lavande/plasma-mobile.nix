@@ -20,7 +20,17 @@ let
       ./plasma-mobile-match-running-apps.patch
       ./plasma-mobile-quicksettings-minimized.patch
     ];
+    # "Clear All Notifications" only dropped expired notifications. On the
+    # phone almost none expire (no popup timeout once in the drawer), so the
+    # button did nothing: also close the others, groups included.
     postPatch = (old.postPatch or "") + ''
+      substituteInPlace components/mobileshell/qml/widgets/notifications/NotificationsWidget.qml \
+        --replace-fail \
+          'historyModel.clear(NotificationManager.Notifications.ClearExpired);' \
+          'historyModel.clear(NotificationManager.Notifications.ClearExpired);
+        for (let i = historyModel.count - 1; i >= 0; --i) {
+            historyModel.close(historyModel.index(i, 0));
+        }'
       substituteInPlace envmanager/config.h \
         --replace-fail /usr/share/applications/org.kde.plasma.keyboard.desktop \
           ${pkgs.kdePackages.plasma-keyboard}/share/applications/org.kde.plasma.keyboard.desktop
