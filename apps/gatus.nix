@@ -142,6 +142,10 @@ in
                   url = "https://${config.home_assistant.domain}/manifest.json";
                 })
                 (mkGatusCheck {
+                  name = "zigbee2mqtt";
+                  url = "https://${config.zigbee2mqtt.domain}/";
+                })
+                (mkGatusCheck {
                   name = "nodered";
                   url = "https://${config.nodered.domain}/health";
                 })
