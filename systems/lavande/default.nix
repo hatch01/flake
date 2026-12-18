@@ -913,7 +913,7 @@ in
       }
       feed() {
         runuser -u ${username} -- env LC_ALL=C stdbuf -oL \
-          ${config.services.geoclue2.package}/libexec/geoclue-2.0/demos/where-am-i -t 0 -a 8 \
+          ${config.services.geoclue2.package}/libexec/geoclue-2.0/demos/where-am-i -t 86400 -a 8 \
           | awk -v providers="$providers" '
               /^Latitude:/ { lat = $2 } /^Longitude:/ { lon = $2 }
               /^Accuracy:/ {
