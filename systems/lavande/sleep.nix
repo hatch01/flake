@@ -67,7 +67,7 @@ let
   # and mobile data stays up while they play (streaming).
   doze = pkgs.writeShellScript "c1s-doze" ''
     set -u
-    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin
+    export PATH=${pkgs.coreutils}/bin:${pkgs.systemd}/bin:${pkgs.networkmanager}/bin:${pkgs.gawk}/bin:${pkgs.jq}/bin:${pkgs.pipewire}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin:${config.virtualisation.waydroid.package}/bin
     # the units with a PipeWire output stream that runs (music, a video)
     players() {
       PIPEWIRE_RUNTIME_DIR=/run/user/$(id -u ${dozeUser}) pw-dump 2>/dev/null \
@@ -78,6 +78,19 @@ let
           # "0::<path>"; the path may hold ":" (app-dbus-:1.2-...)
           cg=$(sed -n 's/^0:://p' "/proc/$pid/cgroup" 2>/dev/null) && [ -n "$cg" ] && basename "$cg"
         done
+    }
+    # Waydroid freezes its container when it is not shown. An Android alarm
+    # that fired just before the freeze keeps its EPOLLWAKEUP wakeup source
+    # active until system_server reads it, which a frozen one never does: no
+    # more sleep (17-12, 08:03-10:20, ~1 A). Thaw it 2 s so it reads, then
+    # freeze it again; at each doze and each sync, so at worst 15 min awake.
+    # (Dropping CAP_BLOCK_SUSPEND instead stops Android's suspend service and
+    # system_server never boots, 18-12.)
+    flush_waydroid() {
+      waydroid status 2>/dev/null | grep -q '^Container:.*FROZEN' || return 0
+      waydroid container unfreeze >/dev/null 2>&1
+      sleep 2
+      waydroid container freeze >/dev/null 2>&1
     }
     data_down() {
       [ -z "$(players)" ] || return 0
@@ -119,6 +132,7 @@ let
         touch ${dozeFlag}
         set_frozen 1
         data_down
+        flush_waydroid
         systemctl start --no-block c1s-doze-sync.timer
         ;;
       stop)
@@ -141,6 +155,7 @@ let
           set_frozen 1
           data_down
         fi
+        flush_waydroid
         ;;
     esac
   '';
