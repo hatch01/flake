@@ -28,7 +28,6 @@ in
             eamodio.gitlens
 
             # misc
-            github.copilot
             github.copilot-chat
             github.vscode-github-actions
             github.vscode-pull-request-github
