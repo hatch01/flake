@@ -272,7 +272,7 @@ in
                 })
                 (mkGatusCheck {
                   name = "Languagetool Nichi Hachi";
-                  url = "https://languagetool.nichihachi.net";
+                  url = "https://languagetool.nichihachi.net/v2/languages";
                   group = "nichihachi";
                 })
                 (mkGatusCheck {
