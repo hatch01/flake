@@ -86,7 +86,7 @@ index 5518709..19dac85 100644
  	unsigned int ySkipMask_;
  
  	Rectangle window_;
-+	/* Central third of window_ in each direction, for the focus contrast */
++	/* Central 90% of window_ in each direction (a subject off-centre still counts), for the focus contrast */
 +	Rectangle afWindow_;
  
  	Size patternSize_;
@@ -815,10 +815,10 @@ index 7463381..c394bfc 100644
  	window_.height &= ~(patternSize_.height - 1);
 +
 +	/* Same alignment as window_, so that x keeps the Bayer phase. */
-+	afWindow_.x = window_.x + ((window_.width / 3) & ~3);
-+	afWindow_.y = window_.y + ((window_.height / 3) & ~3);
-+	afWindow_.width = (window_.width / 3) & ~3;
-+	afWindow_.height = (window_.height / 3) & ~3;
++	afWindow_.x = window_.x + ((window_.width / 20) & ~3);
++	afWindow_.y = window_.y + ((window_.height / 20) & ~3);
++	afWindow_.width = (window_.width * 9 / 10) & ~3;
++	afWindow_.height = (window_.height * 9 / 10) & ~3;
  }
  
  void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
