@@ -749,6 +749,10 @@ in
               pref("general.useragent.override", "Mozilla/5.0 (Android 15; Mobile; rv:${v}.0) Gecko/${v}.0 Firefox/${v}.0");
               pref("geo.provider.use_geoclue", true);
               pref("geo.enabled", true);
+              // Pas de lecture automatique, même silencieuse (Web Audio) : un onglet
+              // (Windy) gardait un flux PipeWire ouvert, ~25 % de cœur écran éteint.
+              pref("media.autoplay.default", 5);
+              pref("media.autoplay.blocking_policy", 2);
             '';
             extraPolicies = (args.extraPolicies or { }) // {
               ExtensionSettings = {
