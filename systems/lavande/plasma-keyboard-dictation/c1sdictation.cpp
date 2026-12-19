@@ -44,6 +44,6 @@ void C1sDictation::toggle(const QString &locale)
             setState(0);
         }
     });
-    m_process->start(QString::fromUtf8("@dictate@") /* UTF-8 : Nix voit la dépendance */, {locale.left(2)});
+    m_process->start(QStringLiteral("@dictate@"), {locale.left(2)});
     setState(1);
 }

@@ -22,7 +22,7 @@ let
 
       cp ${./plasma-keyboard-dictation/c1sdictation.h} src/c1sdictation.h
       cp ${./plasma-keyboard-dictation/c1sdictation.cpp} src/c1sdictation.cpp
-      substituteInPlace src/c1sdictation.cpp --replace-fail @dictate@ ${c1sDictate}/bin/c1s-dictate
+      substituteInPlace src/c1sdictation.cpp --replace-fail @dictate@ /run/current-system/sw/bin/c1s-dictate
       substituteInPlace src/CMakeLists.txt \
         --replace-fail '    inputlisteneritem.cpp' '    inputlisteneritem.cpp
           c1sdictation.cpp'
@@ -42,8 +42,8 @@ let
   # Enregistre le micro jusqu'à SIGTERM (2 min au plus), puis transcrit.
   # La source par défaut est la boucle « Loopback » : viser le micro.
   whisperModel = pkgs.fetchurl {
-    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin";
-    sha256 = "16483bq93icwmhzz42rpphrl8phr8dm5qzjd005g7rmdabj1lbs2";
+    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin";
+    sha256 = "1fqi0h90ig4ifpyb44cfc7dmnndv2vy5mr9g22yng9fp6nly91df";
   };
   c1sDictate = pkgs.writeShellApplication {
     name = "c1s-dictate";
@@ -61,8 +61,16 @@ let
       wait "$rec" || true
       wait "$rec" 2>/dev/null || true
       kill "$timer" 2>/dev/null || true
+      # Garder le dernier enregistrement pour juger la qualité du micro
+      cp "$d/a.wav" "''${XDG_RUNTIME_DIR:-/tmp}/c1s-dictate-last.wav" 2>/dev/null || true
+      # whisper traite toujours 30 s (1500 trames) ; pour un extrait court,
+      # un contexte audio réduit (50 trames/s + marge) divise le temps par ~3.
+      bytes=$(stat -c %s "$d/a.wav")
+      ctx=$(( (bytes - 44) / 32000 * 50 + 128 ))
+      ac=()
+      [ "$ctx" -lt 1500 ] && ac=(-ac "$ctx")
       # whisper invente « *musique* » ou « [Musique] » sur le silence
-      whisper-cli -m ${whisperModel} -l "$lang" -t 6 -nt -np -f "$d/a.wav" 2>/dev/null \
+      whisper-cli -m ${whisperModel} -l "$lang" -t 6 "''${ac[@]}" -nt -np -f "$d/a.wav" 2>/dev/null \
         | tr '\n' ' ' | sed -E 's/\[[^]]*\]//g; s/\*[^*]*\*//g; s/  +/ /g; s/^ +//; s/ +$//'
     '';
   };
@@ -196,6 +204,7 @@ in
       plasma-nano
       plasmaKeyboard
       hunspellData # dictionnaires des suggestions
+      c1sDictate # touche 🎤 de plasma-keyboard (chemin stable : le script change sans recompiler le clavier)
       # Réglages mobiles (une colonne, pensés pour le vertical) : les Réglages
       # bureau (systemsettings) gardent un volet latéral qui ne se replie pas.
       plasma-settings
