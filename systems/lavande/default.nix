@@ -732,7 +732,35 @@ in
     telegram-desktop # Client Telegram officiel
     dissent # Client Discord natif GTK4
     dino # Client XMPP/Jabber moderne
-    firefox-mobile # Firefox avec interface adaptée aux écrans de téléphone
+    # Firefox avec interface adaptée aux écrans de téléphone. Les sites le
+    # voient comme Firefox Android (version mobile des pages) ; l'extension
+    # User-Agent Switcher repasse un site ou tout en « bureau ». La position
+    # passe par geoclue (section [firefox] autorisée).
+    (firefox-mobile.override {
+      wrapFirefox =
+        browser: args:
+        let
+          v = lib.versions.major firefox-unwrapped.version;
+        in
+        wrapFirefox browser (
+          args
+          // {
+            extraPrefs = (args.extraPrefs or "") + ''
+              pref("general.useragent.override", "Mozilla/5.0 (Android 15; Mobile; rv:${v}.0) Gecko/${v}.0 Firefox/${v}.0");
+              pref("geo.provider.use_geoclue", true);
+              pref("geo.enabled", true);
+            '';
+            extraPolicies = (args.extraPolicies or { }) // {
+              ExtensionSettings = {
+                "{a6c4a591-f1b2-4f03-b3ff-767e5bedf4e7}" = {
+                  installation_mode = "normal_installed";
+                  install_url = "https://addons.mozilla.org/firefox/downloads/latest/user-agent-string-switcher/latest.xpi";
+                };
+              };
+            };
+          }
+        );
+    })
     high-tide # Client TIDAL natif Libadwaita
     # Stylet
     rnote # Prise de notes manuscrites & croquis (stylet/tactile)
