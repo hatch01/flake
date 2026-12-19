@@ -1,0 +1,39 @@
+diff -ru a/daemon/channellogger.cpp b/daemon/channellogger.cpp
+--- a/daemon/channellogger.cpp	2026-12-19 14:29:25.740978630 +0100
++++ b/daemon/channellogger.cpp	2026-12-19 14:29:25.816974165 +0100
+@@ -176,6 +176,14 @@
+     const QDateTime datetime = msg->timestamp();
+     const QByteArray data = msg->data();
+ 
++    // checkMessages() runs again when the modem reconnects, and lists this SMS
++    // once more if ModemManager has not finished deleting it: store it once.
++    const QString key = number + u'\n' + datetime.toString(Qt::ISODate) + u'\n' + text + u'\n' + QString::fromLatin1(data.toBase64());
++    if (m_handledSms.contains(key)) {
++        co_return;
++    }
++    m_handledSms.insert(key);
++
+     // Delete message from modem
+     ModemController::instance().deleteMessage(msg->uni());
+ 
+diff -ru a/daemon/channellogger.h b/daemon/channellogger.h
+--- a/daemon/channellogger.h	2026-12-19 14:29:25.740978630 +0100
++++ b/daemon/channellogger.h	2026-12-19 14:29:25.816783618 +0100
+@@ -5,6 +5,7 @@
+ #pragma once
+ 
+ #include <QObject>
++#include <QSet>
+ 
+ #include <optional>
+ 
+@@ -112,6 +113,9 @@
+ 
+     QStringList m_deferredIndicators;
+ 
++    // Received SMS already stored (sender, timestamp, text)
++    QSet<QString> m_handledSms;
++
+ Q_SIGNALS:
+     Q_SCRIPTABLE void messageAdded(const QString &phoneNumber, const QString &id);
+     Q_SCRIPTABLE void messageUpdated(const QString &phoneNumber, const QString &id);

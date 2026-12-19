@@ -41,6 +41,9 @@ let
 
   # Enregistre le micro jusqu'à SIGTERM (2 min au plus), puis transcrit.
   # La source par défaut est la boucle « Loopback » : viser le micro.
+  spacebarC1s = pkgs.kdePackages.spacebar.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./spacebar-no-duplicate-sms.patch ];
+  });
   whisperModel = pkgs.fetchurl {
     url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin";
     sha256 = "1fqi0h90ig4ifpyb44cfc7dmnndv2vy5mr9g22yng9fp6nly91df";
@@ -210,7 +213,7 @@ in
       plasma-settings
       # Téléphone & PIM
       plasma-dialer # Appels
-      spacebar # SMS/MMS
+      spacebarC1s # SMS/MMS (sans les doublons au reconnect du modem)
       plasma-phonebook # Contacts
       merkuro # Agenda, tâches, contacts (Akonadi)
       kclock # Réveils, minuteurs, chronomètre
