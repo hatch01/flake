@@ -415,17 +415,19 @@ in
   # démon ait pu le nourrir et le tue (SIGABRT). Le 16-12 il a tué journald,
   # udevd, networkd, resolved, oomd, timesyncd et logind : la session Plasma a
   # perdu son siège et le téléphone ne rallumait plus l'écran (reboot forcé).
-  # (not a system.conf key, and the boot image's command line does not take
-  # lavande's kernelParams: `systemctl service-watchdogs no` once at boot)
-  systemd.services.c1s-no-service-watchdogs = {
-    description = "Turn off per-service watchdogs (s2idle outlasts them)";
-    wantedBy = [ "sysinit.target" ];
-    unitConfig.DefaultDependencies = false;
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.systemd}/bin/systemctl service-watchdogs no";
-    };
-  };
+  # `systemctl service-watchdogs no` au boot ne suffisait pas : chaque
+  # déploiement fait un daemon-reexec de PID 1, qui remet les watchdogs. Après
+  # le déploiement du 18-12, la première veille de la nuit (00:09, 19-12) a fait
+  # tuer journald, logind, oomd… ; drkonqi a planté en boucle (~600 cœurs
+  # jusqu'au matin) et le téléphone était figé à 09:13. Un drop-in commun à
+  # tous les services (service.d) survit aux reexec.
+  systemd.packages = [
+    pkgs.bazaar # boutique Flatpak (plus bas)
+    (pkgs.writeTextDir "lib/systemd/system/service.d/10-c1s-no-watchdog.conf" ''
+      [Service]
+      WatchdogSec=0
+    '')
+  ];
 
   # GNOME Calls n'est pas dans les caches pour aarch64 et ses tests lancent
   # bwrap, qui ne peut pas créer de namespaces dans le sandbox de build
@@ -613,7 +615,6 @@ in
 
   # Flatpak + dépôt Flathub + unité D-Bus/systemd pour Bazaar (boutique d'apps Phosh)
   services.flatpak.enable = true;
-  systemd.packages = [ pkgs.bazaar ];
   systemd.services.flatpak-flathub-remote = {
     description = "Configure Flathub remote for Flatpak";
     wantedBy = [ "multi-user.target" ];
