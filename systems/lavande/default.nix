@@ -30,6 +30,10 @@ let
       # corner of the frame (output size), not the part it shows: exposure,
       # white balance and the autofocus followed that corner.
       ./libcamera-debayer-egl-stats-window.patch
+      # The GPU debayer took the Bayer phase from center.zw and the texel
+      # from center.y; when scaling (2016x1134 -> 1920x1080) they disagreed
+      # on fixed rows (323, 803): one magenta or blue line across photos.
+      ./libcamera-debayer-egl-phase-from-texel.patch
     ];
   });
 
@@ -974,6 +978,7 @@ in
       gawk
       util-linux
       procps
+      bash # setsid bash -c feed
     ];
     script = ''
       providers="gps network fused"

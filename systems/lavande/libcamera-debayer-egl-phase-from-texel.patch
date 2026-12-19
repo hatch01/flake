@@ -1,0 +1,80 @@
+--- a/src/libcamera/shaders/bayer_unpacked.frag	2026-12-19 21:35:08.513456101 +0100
++++ b/src/libcamera/shaders/bayer_unpacked.frag	2026-12-19 22:28:43.065338960 +0100
+@@ -29,6 +29,11 @@
+ uniform vec3            blacklevel;
+ uniform float           gamma;
+ uniform float           contrastExp;
++/* Same values as in the vertex shader */
++uniform vec2            tex_size;
++uniform vec2            tex_step;
++uniform vec2            tex_bayer_first_red;
++uniform float           stride_factor;
+ 
+ #if defined(APPLY_LSC)
+ uniform sampler2D lsc_tex;
+@@ -56,17 +61,34 @@
+     #define fetch(x, y) texture2D(tex_y, vec2(x, y)).r
+     #endif
+ 
+-    float C = fetch(center.x, center.y); // ( 0, 0)
++        /*
++     * Take the sampled texel and the Bayer phase from one integer pixel
++     * position. The interpolated center.zw and center.y can land on
++     * different texels when the output is scaled (seen on Mali at fixed
++     * rows: 323 and 803 of 1920x1080 from 2016x1134), which flips the
++     * vertical phase of that whole row into a magenta or blue line.
++     */
++    vec2 pix = floor(center.zw - tex_bayer_first_red);
++    /* Keep the 5x5 neighbourhood inside the frame: the edge rows and
++     * columns read clamped texels of the wrong colour otherwise. Shifting
++     * by 2 keeps the Bayer phase. */
++    pix = clamp(pix, vec2(2.0), tex_size - 3.0);
++    vec2 cxy = vec2((pix.x + 0.5) / tex_size.x * stride_factor,
++                    (pix.y + 0.5) / tex_size.y);
++    vec4 xc = cxy.x + vec4(-2.0, -1.0, 1.0, 2.0) * tex_step.x;
++    vec4 yc = cxy.y + vec4(-2.0, -1.0, 1.0, 2.0) * tex_step.y;
++
++    float C = fetch(cxy.x, cxy.y); // ( 0, 0)
+     const vec4 kC = vec4( 4.0,  6.0,  5.0,  5.0) / 8.0;
+ 
+     // Determine which of four types of pixels we are on.
+-    vec2 alternate = mod(floor(center.zw), 2.0);
++    vec2 alternate = mod(pix + tex_bayer_first_red, 2.0);
+ 
+     vec4 Dvec = vec4(
+-        fetch(xCoord[1], yCoord[1]),  // (-1,-1)
+-        fetch(xCoord[1], yCoord[2]),  // (-1, 1)
+-        fetch(xCoord[2], yCoord[1]),  // ( 1,-1)
+-        fetch(xCoord[2], yCoord[2])); // ( 1, 1)
++        fetch(xc[1], yc[1]),  // (-1,-1)
++        fetch(xc[1], yc[2]),  // (-1, 1)
++        fetch(xc[2], yc[1]),  // ( 1,-1)
++        fetch(xc[2], yc[2])); // ( 1, 1)
+ 
+     vec4 PATTERN = (kC.xyz * C).xyzz;
+ 
+@@ -77,16 +99,16 @@
+     Dvec.x  += Dvec.y;
+ 
+     vec4 value = vec4(
+-        fetch(center.x, yCoord[0]),   // ( 0,-2)
+-        fetch(center.x, yCoord[1]),   // ( 0,-1)
+-        fetch(xCoord[0], center.y),   // (-2, 0)
+-        fetch(xCoord[1], center.y));  // (-1, 0)
++        fetch(cxy.x, yc[0]),   // ( 0,-2)
++        fetch(cxy.x, yc[1]),   // ( 0,-1)
++        fetch(xc[0], cxy.y),   // (-2, 0)
++        fetch(xc[1], cxy.y));  // (-1, 0)
+ 
+     vec4 temp = vec4(
+-        fetch(center.x, yCoord[3]),   // ( 0, 2)
+-        fetch(center.x, yCoord[2]),   // ( 0, 1)
+-        fetch(xCoord[3], center.y),   // ( 2, 0)
+-        fetch(xCoord[2], center.y));  // ( 1, 0)
++        fetch(cxy.x, yc[3]),   // ( 0, 2)
++        fetch(cxy.x, yc[2]),   // ( 0, 1)
++        fetch(xc[3], cxy.y),   // ( 2, 0)
++        fetch(xc[2], cxy.y));  // ( 1, 0)
+ 
+     // Even the simplest compilers should be able to constant-fold these to
+     // avoid the division.
