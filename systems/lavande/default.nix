@@ -595,6 +595,15 @@ in
     SPA_PLUGIN_DIR = "${pipewireC1s}/lib/spa-0.2";
     LIBCAMERA_IPA_CONFIG_PATH = "/etc/libcamera/ipa";
   };
+  # Bluetooth A2DP en SBC/SBC-XQ plutôt qu'AAC : l'encodeur AAC tourne dans
+  # le data-loop de WirePlumber à ~11 % d'un cœur pendant toute la lecture
+  # (mesuré 19-12, casque Sony WH-CH710N) ; SBC coûte ~15× moins.
+  services.pipewire.wireplumber.extraConfig."51-c1s-bluez-codecs" = {
+    "monitor.bluez.properties" = {
+      "bluez5.enable-sbc-xq" = true;
+      "bluez5.codecs" = [ "sbc_xq" "sbc" "msbc" "cvsd" ];
+    };
+  };
   environment.etc."libcamera/ipa/softisp/s5k3j1.yaml".source = ./s5k3j1.yaml;
   environment.etc."libcamera/ipa/softisp/s5k2la.yaml".source = ./s5k2la.yaml;
   environment.etc."libcamera/ipa/softisp/s5kgw2.yaml".source = ./s5kgw2.yaml;
