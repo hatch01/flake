@@ -890,6 +890,13 @@ in
   # communautaire de Mozilla Location Service, sans compte), puis le GPS
   # (NMEA) prend le relais dès qu'il accroche. Choix du 18-12 : les BSSID
   # voisins partent chez BeaconDB à chaque demande de position.
+  # Rotation auto : en courant, les secousses faisaient tourner l'écran tous
+  # les quelques pas. Comme Android : lissage, rien tant que le téléphone
+  # bouge (accélération loin de 1 g), et 0,7 s d'orientation stable.
+  hardware.sensor.iio.package = pkgs.iio-sensor-proxy.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./iio-sensor-proxy-steady-orientation.patch ];
+  });
+
   # Boussole (bcm4775-compass via iio-sensor-proxy) : polkit n'autorise la
   # réclamer qu'aux sessions actives ; geoclue, service système, se la voyait
   # refuser (« Sensor claim not allowed ») et ne donnait pas de cap.

@@ -1,0 +1,74 @@
+--- a/src/iio-sensor-proxy.c	2026-12-19 11:06:46.163846807 +0100
++++ b/src/iio-sensor-proxy.c	2026-12-19 11:06:46.196103555 +0100
+@@ -24,6 +24,11 @@
+ #include "drivers.h"
+ #include "orientation.h"
+ 
++#define ORIENTATION_FILTER_ALPHA 0.25
++#define ORIENTATION_STEADY_TOLERANCE 0.25
++#define ORIENTATION_SETTLE_US (700 * G_TIME_SPAN_MILLISECOND)
++#include <math.h>
++
+ #include "iio-sensor-proxy-resources.h"
+ 
+ #define SENSOR_PROXY_DBUS_NAME          "net.hadess.SensorProxy"
+@@ -859,9 +864,56 @@
+ 		 readings->accel_x, readings->accel_y, readings->accel_z,
+ 		 readings->scale.x, readings->scale.y, readings->scale.z);
+ 
+-	orientation = orientation_calc (data->previous_orientation,
+-					readings->accel_x, readings->accel_y, readings->accel_z,
+-					readings->scale);
++	/*
++	 * Phones: walking or running shakes the accelerometer well past the
++	 * thresholds, and the raw readings turned the screen every few steps.
++	 * Like Android, low-pass the readings, ignore them while the total
++	 * acceleration is far from 1 g (the phone is being moved), and only turn
++	 * once the new orientation has held for a while.
++	 */
++	{
++		static double fx, fy, fz;
++		static gboolean have_filter = FALSE;
++		static OrientationUp candidate = ORIENTATION_UNDEFINED;
++		static gint64 candidate_since = 0;
++		gint64 now = g_get_monotonic_time ();
++		double gx = readings->accel_x * readings->scale.x / 9.81;
++		double gy = readings->accel_y * readings->scale.y / 9.81;
++		double gz = readings->accel_z * readings->scale.z / 9.81;
++		double magnitude = sqrt (gx * gx + gy * gy + gz * gz);
++		gboolean steady = fabs (magnitude - 1.0) < ORIENTATION_STEADY_TOLERANCE;
++
++		if (!have_filter) {
++			fx = readings->accel_x;
++			fy = readings->accel_y;
++			fz = readings->accel_z;
++			have_filter = TRUE;
++		} else {
++			fx += ORIENTATION_FILTER_ALPHA * (readings->accel_x - fx);
++			fy += ORIENTATION_FILTER_ALPHA * (readings->accel_y - fy);
++			fz += ORIENTATION_FILTER_ALPHA * (readings->accel_z - fz);
++		}
++
++		orientation = data->previous_orientation;
++		if (steady) {
++			OrientationUp proposed;
++
++			proposed = orientation_calc (data->previous_orientation,
++						     lround (fx), lround (fy), lround (fz),
++						     readings->scale);
++			if (proposed != candidate) {
++				candidate = proposed;
++				candidate_since = now;
++			}
++			if (proposed != data->previous_orientation &&
++			    (data->previous_orientation == ORIENTATION_UNDEFINED ||
++			     now - candidate_since >= ORIENTATION_SETTLE_US))
++				orientation = proposed;
++		} else {
++			/* Moving: start the settle time again */
++			candidate_since = now;
++		}
++	}
+ 
+ 	if (data->previous_orientation != orientation) {
+ 		OrientationUp tmp;
