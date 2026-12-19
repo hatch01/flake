@@ -271,6 +271,22 @@
         "url": "https://forge.onyx.ovh/github_mirror/flake-utils/archive/main.tar.gz"
       }
     },
+    "gnome-mobile": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794324107,
+        "narHash": "sha256-jpjQdlGhI2nDpFkRNfKemhoocb+LUyfU3EXuDnyGbQc=",
+        "owner": "chuangzhu",
+        "repo": "nixpkgs-gnome-mobile",
+        "rev": "47de9f66740c1ef1ad21c9195c4d96f110e6c9f2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chuangzhu",
+        "repo": "nixpkgs-gnome-mobile",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -400,8 +416,8 @@
     "mobile-nixos": {
       "flake": false,
       "locked": {
-        "lastModified": 1797263479,
-        "narHash": "sha256-JAz1K54Vmz6FeIb/xNY8XfNkQH/nHfPJlQcTpROdWtg=",
+        "lastModified": 1797680287,
+        "narHash": "sha256-pevOKx/NObUNXYfyIEEPMdpMHXWFFDUASGnKsqruBNA=",
         "path": "/home/eymeric/code_bidouille/projet/c1s/mobile-nixos",
         "type": "path"
       },
@@ -658,6 +674,7 @@
         "flake-compat": "flake-compat_2",
         "flake-parts": "flake-parts",
         "flake-utils": "flake-utils_2",
+        "gnome-mobile": "gnome-mobile",
         "home-manager": "home-manager",
         "home-manager-stable": "home-manager-stable",
         "impermanence": "impermanence",
