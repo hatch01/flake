@@ -158,6 +158,7 @@ in
         flayr-tune
         formula-vst3
         liquidsfz
+        samplv1
       ];
     })
   ];
