@@ -69,7 +69,7 @@ let
       # whisper traite toujours 30 s (1500 trames) ; pour un extrait court,
       # un contexte audio réduit (50 trames/s + marge) divise le temps par ~3.
       bytes=$(stat -c %s "$d/a.wav")
-      ctx=$(( (bytes - 44) / 32000 * 50 + 128 ))
+      ctx=$(( (bytes - 44) * 50 / 32000 + 128 ))
       ac=()
       [ "$ctx" -lt 1500 ] && ac=(-ac "$ctx")
       # whisper invente « *musique* » ou « [Musique] » sur le silence
