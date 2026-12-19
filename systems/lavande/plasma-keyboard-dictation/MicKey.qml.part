@@ -1,0 +1,16 @@
+        Key {
+            weight: normalKeyWidth
+            Layout.fillWidth: false
+            functionKey: true
+            noKeyEvent: true
+            showPreview: false
+            highlighted: true
+            text: c1sDictation.state === 1 ? "●" : (c1sDictation.state === 2 ? "…" : "\uD83C\uDFA4")
+            onClicked: c1sDictation.toggle(InputContext.locale)
+            Connections {
+                target: c1sDictation
+                function onResult(text) { InputContext.commit(text) }
+            }
+        }
+        SpaceKey {
+        }

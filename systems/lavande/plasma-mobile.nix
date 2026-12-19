@@ -11,12 +11,61 @@ let
   # coupe en dur (ImhNoPredictiveText), car Hunspell suit mal le curseur quand
   # l'appli le déplace (sélection à la souris). Sur le téléphone on tape surtout
   # au doigt : on les rend, sauf aux champs qui demandent déjà de s'en passer.
+  #
+  # Dictée vocale : une touche micro (layouts fr_FR et générique) lance
+  # c1s-dictate au premier appui, l'arrête au second ; le texte transcrit
+  # hors ligne par whisper.cpp est validé dans le champ.
   plasmaKeyboard = pkgs.kdePackages.plasma-keyboard.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
       substituteInPlace src/inputlisteneritem.cpp \
         --replace-fail 'qtHints |= Qt::ImhNoPredictiveText;' ""
+
+      cp ${./plasma-keyboard-dictation/c1sdictation.h} src/c1sdictation.h
+      cp ${./plasma-keyboard-dictation/c1sdictation.cpp} src/c1sdictation.cpp
+      substituteInPlace src/c1sdictation.cpp --replace-fail @dictate@ ${c1sDictate}/bin/c1s-dictate
+      substituteInPlace src/CMakeLists.txt \
+        --replace-fail '    inputlisteneritem.cpp' '    inputlisteneritem.cpp
+          c1sdictation.cpp'
+      substituteInPlace src/main.cpp \
+        --replace-fail '#include <QQmlApplicationEngine>' '#include <QQmlApplicationEngine>
+      #include <QQmlContext>
+      #include "c1sdictation.h"' \
+        --replace-fail '    KLocalization::setupLocalizedContext(&view);' '    KLocalization::setupLocalizedContext(&view);
+          view.rootContext()->setContextProperty(QStringLiteral("c1sDictation"), new C1sDictation(&application));'
+      for l in src/layouts/fr_FR/main.qml src/layouts/fallback/main.qml; do
+        substituteInPlace $l --replace-fail '        SpaceKey {
+              }' "$(cat ${./plasma-keyboard-dictation/MicKey.qml.part})"
+      done
     '';
   });
+
+  # Enregistre le micro jusqu'à SIGTERM (2 min au plus), puis transcrit.
+  # La source par défaut est la boucle « Loopback » : viser le micro.
+  whisperModel = pkgs.fetchurl {
+    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin";
+    sha256 = "16483bq93icwmhzz42rpphrl8phr8dm5qzjd005g7rmdabj1lbs2";
+  };
+  c1sDictate = pkgs.writeShellApplication {
+    name = "c1s-dictate";
+    runtimeInputs = [ pkgs.pipewire pkgs.whisper-cpp pkgs.coreutils pkgs.gnused ];
+    text = ''
+      lang=''${1:-fr}
+      d=$(mktemp -d)
+      trap 'rm -rf "$d"' EXIT
+      pw-record --target alsa_input.platform-sound.HiFi__Mic__source \
+        --rate 16000 --channels 1 "$d/a.wav" 2>/dev/null &
+      rec=$!
+      trap 'kill -INT "$rec" 2>/dev/null || true' TERM
+      ( sleep 120; kill -INT "$rec" 2>/dev/null ) &
+      timer=$!
+      wait "$rec" || true
+      wait "$rec" 2>/dev/null || true
+      kill "$timer" 2>/dev/null || true
+      # whisper invente « *musique* » ou « [Musique] » sur le silence
+      whisper-cli -m ${whisperModel} -l "$lang" -t 6 -nt -np -f "$d/a.wav" 2>/dev/null \
+        | tr '\n' ' ' | sed -E 's/\[[^]]*\]//g; s/\*[^*]*\*//g; s/  +/ /g; s/^ +//; s/ +$//'
+    '';
+  };
   # Qt VK cherche « <locale>.dic » (fr_FR, en_US…) là où le wrapper nixpkgs de
   # plasma-keyboard le pointe : /run/current-system/sw/share/hunspell.
   hunspellData = pkgs.runCommand "c1s-hunspell-qtvk" { } ''
