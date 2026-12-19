@@ -45,5 +45,9 @@
       name = "liquidsfz";
       pr = 602463;
     }
+    {
+      name = "fix samplv1 lv2";
+      pr = 604615;
+    }
   ];
 }
