@@ -171,7 +171,7 @@ let
 in
 {
   imports = [
-    ./nichihachi-redirects.nix
+    ./ingress-routing.nix
   ];
 
   options = {
@@ -190,7 +190,7 @@ in
     nginx.ports.httpsRedirect = mkOption {
       type = types.nullOr types.int;
       default = null;
-      description = "Port for HTTPS traffic when nginx redirecting to itself (see nichihachi-redirects.nix / tlsrouter)";
+      description = "Port for HTTPS traffic when nginx redirecting to itself (see ingress-routing.nix / tlsrouter)";
     };
   };
 
