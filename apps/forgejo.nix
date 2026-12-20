@@ -34,9 +34,13 @@ in
   imports = [ ];
 
   config = mkIf config.forgejo.enable {
-    age.secrets = mkSecrets {
-      "forgejo_runner_token" = { };
-      "authelia/forgejoKey" = {
+    age = {
+      secrets = mkSecrets {
+        "forgejo_runner_token" = { };
+      };
+      derived."authelia/forgejoKey" = {
+        salt = "oidc-forgejo";
+        len = 64;
         owner = "forgejo";
         group = "forgejo";
       };
@@ -154,7 +158,7 @@ in
     systemd.services.forgejo = {
       restartTriggers = [
         config.age.secrets."smtpPassword".file
-        config.age.secrets."authelia/forgejoKey".file
+        config.age.derived."authelia/forgejoKey".restartTrigger
       ];
       after = [
         "network.target"
@@ -184,7 +188,7 @@ in
             --name     authelia \
             --provider openidConnect \
             --key      forgejo \
-            --secret   "$(< ${config.age.secrets."authelia/forgejoKey".path})" \
+            --secret   "$(< ${config.age.derived."authelia/forgejoKey".path})" \
             --auto-discover-url "https://${config.authelia.domain}/.well-known/openid-configuration"
         else
           echo "No SSO configuration found, creating one"
@@ -192,7 +196,7 @@ in
             --name     authelia \
             --provider openidConnect \
             --key      forgejo \
-            --secret   "$(< ${config.age.secrets."authelia/forgejoKey".path})" \
+            --secret   "$(< ${config.age.derived."authelia/forgejoKey".path})" \
             --auto-discover-url "https://${config.authelia.domain}/.well-known/openid-configuration"
         fi
       '';

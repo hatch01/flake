@@ -26,7 +26,6 @@ let
   secrets =
     defineSecrets "" [
       "githubToken"
-      "smtpPasswordEnv"
       "smtpPassword"
     ]
     // defineSecrets "desktop" [
@@ -35,6 +34,7 @@ let
     // defineSecrets "server" [
       "cockpit_private_key"
       "restic_key"
+      "masterSeed"
 
       # dynDNS
       "dyndns"
@@ -43,38 +43,35 @@ let
       "userPassword"
       "rootPassword"
       "polyjam_wifi_password"
+      "tailscale_preauth"
     ]
     // defineSecrets "lilas" [
       "rootPassword"
       "kvmd"
+      "tailscale_preauth"
     ]
     // defineSecrets "lotus" [
       "rootPassword"
+      "tailscale_preauth"
     ]
     // defineSecrets "jonquille" [
       "rootPassword"
+      "tailscale_preauth"
 
       # Nextcloud
-      "nextcloudSecretFile"
       "nextcloudDspPassword"
       "onlyofficeDocumentServerKey"
-      "onlyofficeNonce"
 
       # Homepage
       "homepage"
 
       # Matrix
-      "matrix_shared_secret"
-      "matrix_sliding_sync"
       "matrix_signing_key"
-      "mas_matrix_secret"
-      "mas_authelia_secret"
       "mas_encryption"
       "mas_ERoVDasMln"
       "mas_Say3DRq9iv"
       "mas_g38dzwm5Ug"
       "mas_vIIeN3Ao1A"
-      "livekit_api_key"
       "mautrix_instagram_encryption"
       "telegram_credentials"
 
@@ -83,12 +80,8 @@ let
 
       # Authelia
       "authelia/storageKey"
-      "authelia/jwtKey"
       "authelia/authBackend"
       "authelia/oAuth2PrivateKey"
-      "authelia/gitlabSecret"
-      "authelia/oAuth2HmacSecret"
-      "authelia/forgejoKey"
 
       "apolline"
       "node_red"
@@ -100,23 +93,12 @@ let
       "ntfy_auth_users_env"
 
       # Zigbee2MQTT
-      "zigbee2mqtt/zigbee2mqtt"
       "zigbee2mqtt/homeassistant"
-      "zigbee2mqtt/env"
     ]
     // defineSecrets "cyclamen" [
       "rootPassword"
-      "headscale_oidc"
       "kvmdHttpHeader"
       "gatusEnv"
-      "headplane_cookie"
-      "headscale_api_key"
-      "headplane_oidc"
-      "headplane_pre_authkey"
-
-      # La Suite Meet
-      "lasuite-meet"
-      "livekit-keyFile"
     ];
 
   defineSecrets =

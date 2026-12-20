@@ -2,7 +2,6 @@
   lib,
   config,
   base_domain_name,
-  mkSecret,
   pkgs,
   ...
 }:
@@ -60,13 +59,15 @@ in
       eval "$(headscale completion zsh)"
     '';
 
-    age.secrets = mkSecret "headscale_oidc" {
+    age.derived."headscale_oidc" = {
+      salt = "oidc-headscale";
+      len = 64;
       owner = "headscale";
       group = "headscale";
     };
 
     systemd.services.headscale.restartTriggers = [
-      config.age.secrets.headscale_oidc.file
+      config.age.derived.headscale_oidc.restartTrigger
     ];
 
     services.headscale = {
@@ -111,7 +112,7 @@ in
         oidc = {
           issuer = "https://${config.authelia.domain}";
           client_id = "headscale";
-          client_secret_path = config.age.secrets.headscale_oidc.path;
+          client_secret_path = config.age.derived.headscale_oidc.path;
           scope = [
             "openid"
             "profile"

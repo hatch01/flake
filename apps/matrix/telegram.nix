@@ -21,7 +21,7 @@ in
     age.secrets = mkSecret "telegram_credentials" { };
 
     systemd.services.mautrix-telegram.restartTriggers = [
-      config.age.secrets.matrix_shared_secret.file
+      config.age.derived.matrix_shared_secret.restartTrigger
       config.age.secrets.telegram_credentials.file
     ];
 
@@ -29,7 +29,7 @@ in
       enable = true;
       registerToSynapse = true;
       environmentFiles = [
-        config.age.secrets.matrix_shared_secret.path
+        config.age.derived.matrix_shared_secret.path
         config.age.secrets.telegram_credentials.path
       ];
       settings = {

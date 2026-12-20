@@ -16,6 +16,8 @@ in
   imports = [
     (lib.mkAliasOptionModule [ "hm" ] [ "home-manager" "users" username ])
     (lib.mkAliasOptionModule [ "hmr" ] [ "home-manager" "users" "root" ])
+    ./age-derived.nix
+    ./age-generators.nix
     ../apps
   ];
 
@@ -231,20 +233,50 @@ in
     };
 
     age = {
-      secrets = mkSecrets {
-        rootPassword = { };
-        githubToken = {
-          root = true;
+      secrets =
+        mkSecrets {
+          rootPassword = { };
+          githubToken = {
+            root = true;
+          };
+          smtpPassword = {
+            group = "smtp";
+            mode = "440";
+            root = true;
+          };
+        }
+        // lib.optionalAttrs config.services.tailscale.enable (mkSecrets {
+          tailscale_preauth = { };
+        });
+      generators = lib.optionalAttrs config.services.tailscale.enable {
+        tailscale_preauth = {
+          type = "script";
+          packages = [
+            "openssh"
+            "jq"
+          ];
+          stateful = false;
+          description = "Reusable Headscale pre-auth key for ${config.networking.hostName} (user: eymeric, 90d)";
+          script = ''
+            uid=$(ssh root@cyclamen 'headscale users list -o json' | jq -r '.[] | select(.name == "eymeric") | .id' | head -n1)
+            if [ -z "$uid" ]; then
+              echo "Could not find Headscale user 'eymeric' on cyclamen" >&2
+              exit 1
+            fi
+            ssh root@cyclamen "headscale preauthkeys create --user $uid --reusable --expiration 90d -o json" | jq -er '.key' | tr -d '\n' > "$OUT_FILE"
+          '';
         };
-        smtpPassword = {
-          group = "smtp";
-          mode = "440";
-          root = true;
-        };
+      };
+      derived = {
         smtpPasswordEnv = {
+          source = null;
+          sources.smtp = {
+            age = "smtpPassword";
+          };
+          format = "template";
+          template = "SMTP_PASSWORD=@smtp@\n";
           group = "smtp";
-          mode = "440";
-          root = true;
+          mode = "0440";
         };
       };
     };
@@ -361,6 +393,8 @@ in
     };
     services.tailscale = {
       enable = mkDefault true;
+      authKeyFile = mkDefault config.age.secrets.tailscale_preauth.path;
+      extraUpFlags = mkDefault [ "--login-server=https://${config.headscale.domain}" ];
       # Allow the user to run `tailscale` commands (and the systray) without root.
       extraSetFlags = [ "--operator=${username}" ];
       package = pkgs.tailscale.overrideAttrs (oa: {

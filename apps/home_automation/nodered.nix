@@ -30,9 +30,19 @@ in
   };
 
   config = mkIf config.nodered.enable {
-    age.secrets = mkSecret "node_red" {
-      owner = config.services.node-red.user;
-      group = config.services.node-red.group;
+    age = {
+      secrets = mkSecret "node_red" {
+        owner = config.services.node-red.user;
+        group = config.services.node-red.group;
+      };
+      generators."node_red" = {
+        type = "random";
+        length = 64;
+        prefix = "credentialSecret: \"";
+        suffix = "\",";
+        stateful = true;
+        description = "Node-RED credential encryption key (rotating invalidates stored flow credentials)";
+      };
     };
     services.node-red = {
       enable = true;

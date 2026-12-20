@@ -54,25 +54,59 @@ in
   };
 
   config = mkIf config.nextcloud.enable {
-    age.secrets =
-      optionalAttrs config.nextcloud.enable (mkSecrets {
-        nextcloudSecretFile = {
-          owner = config.users.users.nextcloud.name;
-          group = config.users.users.nextcloud.name;
-        };
-      })
-      // optionalAttrs config.onlyofficeDocumentServer.enable (mkSecrets {
-        "onlyofficeDocumentServerKey" = {
-          owner = "onlyoffice";
-        };
-        "onlyofficeNonce" = {
-          owner = "onlyoffice";
-          group = "nginx";
-          mode = "0440";
+    age = {
+      secrets =
+        optionalAttrs config.onlyofficeDocumentServer.enable (mkSecrets {
+          "onlyofficeDocumentServerKey" = {
+            owner = "onlyoffice";
+          };
+        })
+        // optionalAttrs config.nextcloud.app_api.enable (mkSecret "nextcloudDspPassword" { });
 
+      derived =
+        optionalAttrs (config.nextcloud.enable && config.authelia.enable) {
+          nextcloudSecretFile = {
+            salt = "oidc-nextcloud";
+            len = 64;
+            sources.smtp = {
+              age = "smtpPassword";
+            };
+            format = "template";
+            template = ''{"oidc_login_client_secret":"@JSON:SECRET@","mail_smtppassword":"@JSON:smtp@"}'';
+            owner = config.users.users.nextcloud.name;
+            group = config.users.users.nextcloud.name;
+            mode = "0400";
+          };
+        }
+        // optionalAttrs config.onlyofficeDocumentServer.enable {
+          onlyofficeNonce = {
+            salt = "onlyoffice-nonce";
+            len = 48;
+            owner = "onlyoffice";
+            group = "nginx";
+            mode = "0440";
+          };
         };
-      })
-      // optionalAttrs config.nextcloud.app_api.enable (mkSecret "nextcloudDspPassword" { });
+
+      generators =
+        optionalAttrs config.onlyofficeDocumentServer.enable {
+          onlyofficeDocumentServerKey = {
+            type = "random";
+            length = 48;
+            stateful = true;
+            description = "OnlyOffice JWT secret shared with Nextcloud";
+          };
+        }
+        // optionalAttrs config.nextcloud.app_api.enable {
+          nextcloudDspPassword = {
+            type = "random";
+            length = 48;
+            prefix = "NC_HAPROXY_PASSWORD=";
+            stateful = true;
+            description = "Nextcloud AppAPI Docker Socket Proxy password";
+          };
+        };
+    };
 
     nextcloud.app_api.enable = mkDefault config.nextcloud.enable;
     services = {
@@ -204,7 +238,7 @@ in
         # secret file currently only used to provide:
         # - oidc_login_client_secret for authelia
         # - mail_smtppassword for mail
-        secretFile = mkIf config.authelia.enable config.age.secrets.nextcloudSecretFile.path;
+        secretFile = mkIf config.authelia.enable config.age.derived.nextcloudSecretFile.path;
 
         phpOptions = {
           "opcache.enable" = "1";
@@ -224,7 +258,7 @@ in
         hostname = config.onlyofficeDocumentServer.domain;
         jwtSecretFile = config.age.secrets.onlyofficeDocumentServerKey.path;
         port = config.onlyofficeDocumentServer.port;
-        securityNonceFile = config.age.secrets.onlyofficeNonce.path;
+        securityNonceFile = config.age.derived.onlyofficeNonce.path;
       };
     };
     virtualisation.oci-containers.containers = {
@@ -265,16 +299,16 @@ in
       }";
 
     systemd.services.nextcloud-setup.restartTriggers =
-      lib.optional config.authelia.enable config.age.secrets.nextcloudSecretFile.file
+      lib.optional config.authelia.enable config.age.derived.nextcloudSecretFile.restartTrigger
       ++ lib.optionals config.onlyofficeDocumentServer.enable [
         config.age.secrets.onlyofficeDocumentServerKey.file
-        config.age.secrets.onlyofficeNonce.file
+        config.age.derived.onlyofficeNonce.restartTrigger
       ];
     systemd.services.phpfpm-nextcloud.restartTriggers =
-      lib.optional config.authelia.enable config.age.secrets.nextcloudSecretFile.file
+      lib.optional config.authelia.enable config.age.derived.nextcloudSecretFile.restartTrigger
       ++ lib.optionals config.onlyofficeDocumentServer.enable [
         config.age.secrets.onlyofficeDocumentServerKey.file
-        config.age.secrets.onlyofficeNonce.file
+        config.age.derived.onlyofficeNonce.restartTrigger
       ];
     systemd.services."${config.virtualisation.oci-containers.backend}-app_api-dsp" =
       mkIf config.nextcloud.app_api.enable

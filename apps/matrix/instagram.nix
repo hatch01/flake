@@ -18,17 +18,27 @@ in
   };
 
   config = mkIf config.matrix.instagram.enable {
-    age.secrets = mkSecret "mautrix_instagram_encryption" { };
+    age = {
+      secrets = mkSecret "mautrix_instagram_encryption" { };
+      generators."mautrix_instagram_encryption" = {
+        type = "random";
+        length = 64;
+        prefix = "PICKLE_KEY=";
+        stateful = true;
+        description = "mautrix-meta Instagram E2EE pickle key";
+      };
+    };
 
     systemd.services.mautrix-meta-instagram.restartTriggers = [
-      config.age.secrets.matrix_shared_secret.file
+      config.age.derived.matrix_shared_secret.restartTrigger
+      config.age.secrets.mautrix_instagram_encryption.file
     ];
 
     services.mautrix-meta.instances.instagram = {
       enable = true;
       registerToSynapse = true;
       environmentFiles = [
-        config.age.secrets.matrix_shared_secret.path
+        config.age.derived.matrix_shared_secret.path
         config.age.secrets.mautrix_instagram_encryption.path
       ];
       settings = {

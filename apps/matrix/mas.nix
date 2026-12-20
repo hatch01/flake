@@ -33,22 +33,67 @@ in
   };
 
   config = mkIf config.matrix.mas.enable {
-    age.secrets = mkSecrets {
-      "mas_encryption" = { };
-      "mas_ERoVDasMln" = { };
-      "mas_Say3DRq9iv" = { };
-      "mas_g38dzwm5Ug" = { };
-      "mas_vIIeN3Ao1A" = { };
-      "mas_authelia_secret" = { };
-      "mas_matrix_secret" = {
-        owner = "matrix-synapse";
-        mode = "0440";
+    age = {
+      secrets = mkSecrets {
+        "mas_encryption" = { };
+        "mas_ERoVDasMln" = { };
+        "mas_Say3DRq9iv" = { };
+        "mas_g38dzwm5Ug" = { };
+        "mas_vIIeN3Ao1A" = { };
+      };
+      derived = {
+        "mas_authelia_secret" = {
+          salt = "oidc-mas";
+          len = 64;
+        };
+        "mas_matrix_secret" = {
+          salt = "mas-matrix-secret";
+          len = 64;
+          owner = "matrix-synapse";
+          mode = "0440";
+        };
+      };
+      generators = {
+        "mas_encryption" = {
+          type = "hex";
+          length = 32;
+          stateful = true;
+          description = "MAS database encryption key (32 bytes / 64 hex chars)";
+        };
+        "mas_ERoVDasMln" = {
+          type = "script";
+          packages = [ "openssl" ];
+          stateful = true;
+          description = "MAS RSA 2048 signing key ERoVDasMln";
+          script = ''openssl genrsa 2048 2>/dev/null > "$OUT_FILE"'';
+        };
+        "mas_Say3DRq9iv" = {
+          type = "script";
+          packages = [ "openssl" ];
+          stateful = true;
+          description = "MAS EC P-256 signing key Say3DRq9iv";
+          script = ''openssl ecparam -name prime256v1 -genkey -noout 2>/dev/null > "$OUT_FILE"'';
+        };
+        "mas_g38dzwm5Ug" = {
+          type = "script";
+          packages = [ "openssl" ];
+          stateful = true;
+          description = "MAS EC P-384 signing key g38dzwm5Ug";
+          script = ''openssl ecparam -name secp384r1 -genkey -noout 2>/dev/null > "$OUT_FILE"'';
+        };
+        "mas_vIIeN3Ao1A" = {
+          type = "script";
+          packages = [ "openssl" ];
+          stateful = true;
+          description = "MAS EC secp256k1 signing key vIIeN3Ao1A";
+          script = ''openssl ecparam -name secp256k1 -genkey -noout 2>/dev/null > "$OUT_FILE"'';
+        };
       };
     };
 
     systemd.services.matrix-authentication-service.restartTriggers = [
-      config.age.secrets.mas_matrix_secret.file
-      config.age.secrets.mas_authelia_secret.file
+      config.age.derived.mas_matrix_secret.restartTrigger
+      config.age.derived.mas_authelia_secret.restartTrigger
       config.age.secrets.mas_encryption.file
       config.age.secrets.mas_ERoVDasMln.file
       config.age.secrets.mas_Say3DRq9iv.file
@@ -58,8 +103,8 @@ in
 
     services.matrix-authentication-service = {
       enable = true;
-      credentials."matrix_secret" = config.age.secrets.mas_matrix_secret.path;
-      credentials."authelia_secret" = config.age.secrets.mas_authelia_secret.path;
+      credentials."matrix_secret" = config.age.derived.mas_matrix_secret.path;
+      credentials."authelia_secret" = config.age.derived.mas_authelia_secret.path;
       credentials."encryption" = config.age.secrets.mas_encryption.path;
       credentials."ERoVDasMln" = config.age.secrets.mas_ERoVDasMln.path;
       credentials."Say3DRq9iv" = config.age.secrets.mas_Say3DRq9iv.path;

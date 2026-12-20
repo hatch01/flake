@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  mkSecret,
   base_domain_name,
   ...
 }:
@@ -38,11 +37,16 @@ in
       }
     ];
 
-    age.secrets = mkSecret "livekit_api_key" { };
+    age.derived."livekit_api_key" = {
+      salt = "element-call-livekit";
+      len = 48;
+      format = "template";
+      template = "lk-jwt-service: @SECRET@\n";
+    };
 
     services.livekit = {
       enable = true;
-      keyFile = config.age.secrets.livekit_api_key.path;
+      keyFile = config.age.derived.livekit_api_key.path;
       openFirewall = true;
 
       redis = {
@@ -68,15 +72,15 @@ in
     services.lk-jwt-service = {
       enable = true;
       port = config.matrix.elementCall.jwtServicePort;
-      keyFile = config.age.secrets.livekit_api_key.path;
+      keyFile = config.age.derived.livekit_api_key.path;
       livekitUrl = "wss://${config.matrix.domain}/livekit/sfu";
     };
     systemd.services.livekit.restartTriggers = [
-      config.age.secrets.livekit_api_key.file
+      config.age.derived.livekit_api_key.restartTrigger
     ];
     systemd.services.lk-jwt-service = {
       restartTriggers = [
-        config.age.secrets.livekit_api_key.file
+        config.age.derived.livekit_api_key.restartTrigger
       ];
       environment.LIVEKIT_FULL_ACCESS_HOMESERVERS = base_domain_name;
     };

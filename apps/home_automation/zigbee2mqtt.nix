@@ -15,7 +15,7 @@ let
 
   mqttUsers = {
     zigbee2mqtt = {
-      passwordFile = config.age.secrets."zigbee2mqtt/zigbee2mqtt".path;
+      passwordFile = config.age.derived."zigbee2mqtt/zigbee2mqtt".path;
       acl = [
         "readwrite zigbee2mqtt/#"
         "readwrite homeassistant/#"
@@ -47,10 +47,24 @@ in
   };
 
   config = mkIf config.zigbee2mqtt.enable {
-    age.secrets = mkSecrets {
-      "zigbee2mqtt/zigbee2mqtt" = { };
-      "zigbee2mqtt/homeassistant" = { };
-      "zigbee2mqtt/env" = { };
+    age = {
+      secrets = mkSecrets {
+        "zigbee2mqtt/homeassistant" = { };
+      };
+      derived = {
+        "zigbee2mqtt/zigbee2mqtt" = {
+          salt = "zigbee2mqtt-mqtt";
+          len = 48;
+        };
+        "zigbee2mqtt/env" = {
+          source = null;
+          sources.pw = {
+            derived = "zigbee2mqtt/zigbee2mqtt";
+          };
+          format = "template";
+          template = "ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD=@pw@\n";
+        };
+      };
     };
 
     services.mosquitto = {
@@ -73,17 +87,17 @@ in
     };
 
     systemd.services.mosquitto.restartTriggers = [
-      config.age.secrets."zigbee2mqtt/zigbee2mqtt".file
+      config.age.derived."zigbee2mqtt/zigbee2mqtt".restartTrigger
       config.age.secrets."zigbee2mqtt/homeassistant".file
     ];
 
     systemd.services.zigbee2mqtt = {
       restartTriggers = [
-        config.age.secrets."zigbee2mqtt/env".file
+        config.age.derived."zigbee2mqtt/env".restartTrigger
       ];
       serviceConfig = {
         Restart = lib.mkForce "always";
-        EnvironmentFile = config.age.secrets."zigbee2mqtt/env".path;
+        EnvironmentFile = config.age.derived."zigbee2mqtt/env".path;
       };
     };
 

@@ -18,13 +18,13 @@ in
 
   config = mkIf config.matrix.discord.enable {
     systemd.services.mautrix-discord.restartTriggers = [
-      config.age.secrets.matrix_shared_secret.file
+      config.age.derived.matrix_shared_secret.restartTrigger
     ];
 
     services.mautrix-discord = {
       enable = true;
       registerToSynapse = true;
-      environmentFiles = [ config.age.secrets.matrix_shared_secret.path ];
+      environmentFiles = [ config.age.derived.matrix_shared_secret.path ];
       settings = {
         bridge = {
           public_address = "https://${config.matrix.domain}";

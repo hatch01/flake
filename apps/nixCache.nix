@@ -38,7 +38,21 @@ in
   };
 
   config = mkIf config.nixCache.enable {
-    age.secrets = mkSecret "cache-priv-key.pem" { };
+    age = {
+      secrets = mkSecret "cache-priv-key.pem" { };
+      generators."cache-priv-key.pem" = {
+        type = "script";
+        packages = [ "nix" ];
+        stateful = true;
+        description = "Harmonia Nix binary cache signing private key";
+        script = ''
+          tmpdir=$(mktemp -d)
+          trap 'rm -rf "$tmpdir"' EXIT
+          nix-store --generate-binary-cache-key "${config.nixCache.domain}-1" "$tmpdir/priv.pem" "$tmpdir/pub.pem"
+          cp "$tmpdir/priv.pem" "$OUT_FILE"
+        '';
+      };
+    };
     systemd.services.harmonia.restartTriggers = [
       config.age.secrets."cache-priv-key.pem".file
     ];

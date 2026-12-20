@@ -2,7 +2,6 @@
   lib,
   config,
   base_domain_name,
-  mkSecrets,
   ...
 }:
 let
@@ -26,21 +25,43 @@ in
   };
 
   config = mkIf config.lasuite-meet.enable {
-    # Securely load the OIDC secrets via Agenix
-    age.secrets = mkSecrets {
-      "lasuite-meet" = { };
-      "livekit-keyFile" = { };
+    age.derived = {
+      "lasuite-meet-livekit-secret" = {
+        salt = "lasuite-meet-livekit";
+        len = 48;
+      };
+      "livekit-keyFile" = {
+        source = null;
+        sources.lk = {
+          derived = "lasuite-meet-livekit-secret";
+        };
+        format = "template";
+        template = "lasuite-meet: @lk@\n";
+      };
+      "lasuite-meet" = {
+        salt = "oidc-lasuite-meet";
+        len = 64;
+        sources.lk = {
+          derived = "lasuite-meet-livekit-secret";
+        };
+        format = "template";
+        template = ''
+          OIDC_RP_CLIENT_SECRET=@SECRET@
+          LIVEKIT_API_KEY=lasuite-meet
+          LIVEKIT_API_SECRET=@lk@
+        '';
+      };
     };
 
     systemd.services.lasuite-meet.restartTriggers = [
-      config.age.secrets.lasuite-meet.file
-      config.age.secrets.livekit-keyFile.file
+      config.age.derived.lasuite-meet.restartTrigger
+      config.age.derived.livekit-keyFile.restartTrigger
     ];
 
     services.lasuite-meet = {
       enable = true;
       inherit (config.lasuite-meet) domain;
-      environmentFile = config.age.secrets.lasuite-meet.path;
+      environmentFile = config.age.derived.lasuite-meet.path;
 
       enableNginx = true;
       postgresql.createLocally = true;
@@ -48,7 +69,7 @@ in
 
       # We disable the local LiveKit instance since we'll reuse the existing one
       # livekit.enable = false;
-      livekit.keyFile = config.age.secrets.livekit-keyFile.path;
+      livekit.keyFile = config.age.derived.livekit-keyFile.path;
 
       settings = {
         OIDC_OP_JWKS_ENDPOINT = "https://${config.authelia.domain}/jwks.json";

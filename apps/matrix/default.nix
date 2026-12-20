@@ -66,23 +66,45 @@ in
         matrix.instagram.enable = true;
         matrix.telegram.enable = true;
 
-        age.secrets = mkSecrets {
-          "matrix_shared_secret" = {
-            owner = "matrix-synapse";
+        age = {
+          secrets = mkSecrets {
+            "matrix_signing_key" = {
+              owner = "matrix-synapse";
+            };
           };
-          "matrix_signing_key" = {
+          derived."matrix_shared_secret" = {
+            salt = "matrix-shared-secret";
+            len = 64;
+            format = "template";
+            template = "SHARED_AS_TOKEN=@SECRET@\n";
             owner = "matrix-synapse";
+            mode = "0400";
+          };
+          generators."matrix_signing_key" = {
+            type = "script";
+            packages = [ "matrix-synapse" ];
+            stateful = true;
+            description = "Matrix Synapse Ed25519 signing key (federation identity)";
+            script = ''
+                            synapse_signing_key_tool -g > "$OUT_FILE" 2>/dev/null || {
+                              python3 -c '
+              import base64, os, sys
+              # Fallback: standard matrix-synapse generate-signing-key is preferred
+              sys.exit(1)
+              '
+                            }
+            '';
           };
         };
 
         systemd.services.matrix-synapse = {
           restartTriggers = [
-            config.age.secrets.matrix_shared_secret.file
+            config.age.derived.matrix_shared_secret.restartTrigger
             config.age.secrets.matrix_signing_key.file
           ]
-          ++ lib.optional config.matrix.mas.enable config.age.secrets.mas_matrix_secret.file;
+          ++ lib.optional config.matrix.mas.enable config.age.derived.mas_matrix_secret.restartTrigger;
           serviceConfig = {
-            EnvironmentFile = config.age.secrets.matrix_shared_secret.path;
+            EnvironmentFile = config.age.derived.matrix_shared_secret.path;
             SystemCallFilter = lib.mkForce [ "@system-service" ]; # making the service less secure to be able to modify files
           };
           preStart = lib.mkBefore ''
@@ -122,7 +144,7 @@ in
             matrix_authentication_service = mkIf config.matrix.mas.enable {
               enabled = true;
               endpoint = "http://127.0.0.1:${toString config.matrix.mas.port}/";
-              secret_path = config.age.secrets.mas_matrix_secret.path;
+              secret_path = config.age.derived.mas_matrix_secret.path;
             };
 
             server_name = base_domain_name;

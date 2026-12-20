@@ -86,3 +86,15 @@ reset_comin:
         echo "Resetting comin on $config..."
         ssh root@${config} "rm -rf /var/lib/comin && systemctl restart comin" || echo "Failed to reset comin on $config"
     done
+
+secrets-list:
+    nix shell nixpkgs#python3 nixpkgs#age --command python3 ./scripts/secrets-tool.py list
+
+secrets-generate *args="":
+    nix shell nixpkgs#python3 nixpkgs#age --command python3 ./scripts/secrets-tool.py generate {{ args }}
+
+secrets-rotate *args="":
+    nix shell nixpkgs#python3 nixpkgs#age --command python3 ./scripts/secrets-tool.py rotate {{ args }}
+
+secrets-rekey *args="":
+    nix shell nixpkgs#python3 nixpkgs#age --command python3 ./scripts/secrets-tool.py rekey {{ args }}

@@ -18,13 +18,13 @@ in
 
   config = mkIf config.matrix.whatsapp.enable {
     systemd.services.mautrix-whatsapp.restartTriggers = [
-      config.age.secrets.matrix_shared_secret.file
+      config.age.derived.matrix_shared_secret.restartTrigger
     ];
 
     services.mautrix-whatsapp = {
       enable = true;
       registerToSynapse = true;
-      environmentFiles = [ config.age.secrets.matrix_shared_secret.path ];
+      environmentFiles = [ config.age.derived.matrix_shared_secret.path ];
       settings = {
         analytics = {
           token = null;

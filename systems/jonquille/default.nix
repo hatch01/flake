@@ -210,6 +210,14 @@
   users = {
     mutableUsers = false;
     groups.smtp = { };
+    users.tristantrad = {
+      isNormalUser = true;
+      uid = 2002;
+      shell = pkgs.bashInteractive;
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDLPHFjBvIZrNOgTNmMwdVNTcxk6s+n7qGYqTpO1+MAb tristantrad@tristantrad"
+      ];
+    };
     users.guillaume = {
       isNormalUser = true;
       shell = pkgs.bashInteractive;
@@ -259,6 +267,14 @@
         '';
       in
       ''
+        Match User tristantrad
+            AuthenticationMethods publickey
+            MaxSessions 0
+            AllowTcpForwarding local
+            PermitOpen 10.20.0.11:22 10.20.0.12:22 10.20.0.13:22 10.20.0.21:22 10.20.0.22:22
+            AllowStreamLocalForwarding no
+            AllowAgentForwarding no
+            X11Forwarding no
         Match User guillaume
             ForceCommand ${zfsBackupWrapper}
             PermitTTY no

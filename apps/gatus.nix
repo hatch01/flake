@@ -70,7 +70,7 @@ in
       restartTriggers = [
         config.age.secrets.kvmdHttpHeader.file
         config.age.secrets.gatusEnv.file
-        config.age.secrets."smtpPasswordEnv".file
+        config.age.derived."smtpPasswordEnv".restartTrigger
       ];
       serviceConfig.EnvironmentFile = [
         config.age.secrets.kvmdHttpHeader.path
@@ -81,7 +81,7 @@ in
     services.postgresql.enable = true;
     services.gatus = {
       enable = true;
-      environmentFile = config.age.secrets."smtpPasswordEnv".path;
+      environmentFile = config.age.derived."smtpPasswordEnv".path;
 
       configFile = pkgs.callPackage (
         {
