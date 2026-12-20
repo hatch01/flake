@@ -149,10 +149,22 @@ in
                   name = "nodered";
                   url = "https://${config.nodered.domain}/health";
                 })
-                (mkGatusCheck {
-                  name = "adguard";
-                  url = "https://${config.adguard.domain}/";
-                })
+                # DoH GET for one.one.one.one IN A (base64url DNS wire format).
+                # Match RDLENGTH's low byte (4) and the four bytes of 1.1.1.1.
+                (
+                  let
+                    ipv4Answer = builtins.fromJSON ''"\u0004\u0001\u0001\u0001\u0001"'';
+                  in
+                  (mkGatusCheck {
+                    name = "adguard";
+                    url = "https://${config.adguard.domain}/dns-query?dns=AAABAAABAAAAAAAAA29uZQNvbmUDb25lA29uZQAAAQAB";
+                    conditions = [ "[BODY] == pat(*${ipv4Answer}*)" ];
+                  })
+                  // {
+                    headers.Accept = "application/dns-message";
+                    client.ignore-redirect = true;
+                  }
+                )
                 (mkGatusCheck {
                   name = "lmatrix lk-jwt-service";
                   url = "https://${config.matrix.domain}/livekit/jwt/healthz";
