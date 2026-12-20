@@ -605,7 +605,12 @@ in
   services.pipewire.wireplumber.extraConfig."51-c1s-bluez-codecs" = {
     "monitor.bluez.properties" = {
       "bluez5.enable-sbc-xq" = true;
-      "bluez5.codecs" = [ "sbc_xq" "sbc" "msbc" "cvsd" ];
+      "bluez5.codecs" = [
+        "sbc_xq"
+        "sbc"
+        "msbc"
+        "cvsd"
+      ];
     };
   };
   environment.etc."libcamera/ipa/softisp/s5k3j1.yaml".source = ./s5k3j1.yaml;
@@ -720,26 +725,29 @@ in
     # silence en continu à PipeWire (~30 % d'un cœur, sortie audio ouverte :
     # sleepd ne met plus le téléphone en veille, 16 et 17-12). On le suspend
     # dès sa création, puis dès que chaque son est fini.
-    ((cinny-desktop.override {
-      cinny = cinny.override {
-        cinny-unwrapped = cinny-unwrapped.overrideAttrs (old: {
+    (
+      (cinny-desktop.override {
+        cinny = cinny.override {
+          cinny-unwrapped = cinny-unwrapped.overrideAttrs (old: {
+            postPatch = (old.postPatch or "") + ''
+              substituteInPlace src/app/hooks/useSound.ts \
+                --replace-fail '    audioContextRef.current = audioContext;' \
+                  '    audioContextRef.current = audioContext;
+                  audioContext.suspend();' \
+                --replace-fail '    source.start();' \
+                  '    source.onended = () => { audioContext.suspend(); };
+                  source.start();'
+            '';
+          });
+        };
+      }).overrideAttrs
+        (old: {
           postPatch = (old.postPatch or "") + ''
-            substituteInPlace src/app/hooks/useSound.ts \
-              --replace-fail '    audioContextRef.current = audioContext;' \
-                '    audioContextRef.current = audioContext;
-                audioContext.suspend();' \
-              --replace-fail '    source.start();' \
-                '    source.onended = () => { audioContext.suspend(); };
-                source.start();'
+            substituteInPlace src/lib.rs \
+              --replace-fail '.title("Cinny")' '.title("Cinny").decorations(false)'
           '';
-        });
-      };
-    }).overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace src/lib.rs \
-          --replace-fail '.title("Cinny")' '.title("Cinny").decorations(false)'
-      '';
-    }))
+        })
+    )
     # Messageries sans équivalent KDE
     flare-signal # Client Signal GTK4/Libadwaita
     telegram-desktop # Client Telegram officiel
@@ -1067,15 +1075,15 @@ in
 
         vibeos.enable = true;
 
-      # vibeos-nix drops each package's gschemas.compiled and counts on NixOS
-      # compiling the system schemas, which it does not: vibeos-launcher found
-      # no vibeos.Shell schema and crashed in a loop (lock screen dead).
-      # Compile them in system-path, as wrapGAppsHook would for an app.
-      environment.extraSetup = ''
-        if [ -w "$out/share/glib-2.0/schemas" ]; then
-          ${pkgs.buildPackages.glib.dev}/bin/glib-compile-schemas "$out/share/glib-2.0/schemas"
-        fi
-      '';
+        # vibeos-nix drops each package's gschemas.compiled and counts on NixOS
+        # compiling the system schemas, which it does not: vibeos-launcher found
+        # no vibeos.Shell schema and crashed in a loop (lock screen dead).
+        # Compile them in system-path, as wrapGAppsHook would for an app.
+        environment.extraSetup = ''
+          if [ -w "$out/share/glib-2.0/schemas" ]; then
+            ${pkgs.buildPackages.glib.dev}/bin/glib-compile-schemas "$out/share/glib-2.0/schemas"
+          fi
+        '';
 
         # Le pin mobile-nixos fournit désormais GNOME Shell 51.1 (exigé par
         # l'extension VibeOS : shell-version ["51"]), la session GDM « vibeos »

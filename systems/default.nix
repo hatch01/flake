@@ -74,7 +74,8 @@ let
     ];
 
   server = stable: [ ../configs/server.nix ] ++ (nixos stable);
-  desktop = desktopOptions: stable: [ (import ../configs/desktop.nix desktopOptions) ] ++ (nixos stable);
+  desktop =
+    desktopOptions: stable: [ (import ../configs/desktop.nix desktopOptions) ] ++ (nixos stable);
 
   standardSystems = mkSystem {
     tulipe = {

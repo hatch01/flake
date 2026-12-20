@@ -50,7 +50,12 @@ let
   };
   c1sDictate = pkgs.writeShellApplication {
     name = "c1s-dictate";
-    runtimeInputs = [ pkgs.pipewire pkgs.whisper-cpp pkgs.coreutils pkgs.gnused ];
+    runtimeInputs = [
+      pkgs.pipewire
+      pkgs.whisper-cpp
+      pkgs.coreutils
+      pkgs.gnused
+    ];
     text = ''
       lang=''${1:-fr}
       d=$(mktemp -d)
@@ -89,7 +94,6 @@ let
     ln -s ${pkgs.hunspellDicts.en_US}/share/hunspell/en_US.{aff,dic} $d/
     ln -s ${pkgs.hunspellDicts.en_GB-ise}/share/hunspell/en_GB.{aff,dic} $d/
   '';
-
 
   # hatch01/nixpkgs@c52f1c4b9ac1, until the pinned nixpkgs-patched includes it.
   plasmaMobile = pkgs.kdePackages.plasma-mobile.overrideAttrs (old: {
@@ -193,7 +197,6 @@ in
       TurnOffDisplayIdleTimeoutSec=60
       TurnOffDisplayIdleTimeoutWhenLockedSec=10
     '';
-
 
     # Spacebar takes SMS and MMS through the telephony daemon of plasma-dialer:
     # mmsd-tng, there for Chatty, would consume the MMS notifications first.

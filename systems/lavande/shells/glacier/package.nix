@@ -160,7 +160,8 @@ let
         postInstall = ''
           if [ -d $out/usr ]; then cp -r $out/usr/. $out/ && rm -rf $out/usr; fi
           find $out -name '*.pc' -exec sed -i -e "s|=/usr|=$out|" -e "s|^libdir=/lib|libdir=$out/lib|" {} +
-        '' + (args.postInstall or "");
+        ''
+        + (args.postInstall or "");
       }
       // removeAttrs args [
         "deps"

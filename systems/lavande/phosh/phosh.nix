@@ -28,10 +28,13 @@
   programs.calls.enable = config.c1s.desktop != "plasma-mobile";
 
   # Megapixels has no configuration for the c1s cameras: Snapshot replaces it.
-  environment.systemPackages = lib.optionals (config.c1s.desktop != "plasma-mobile") (with pkgs; [
-    epiphany # Web browser
-    gnome-console # Terminal
-  ]);
+  environment.systemPackages = lib.optionals (config.c1s.desktop != "plasma-mobile") (
+    with pkgs;
+    [
+      epiphany # Web browser
+      gnome-console # Terminal
+    ]
+  );
 
   hardware.sensor.iio.enable = true;
 
