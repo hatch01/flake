@@ -37,7 +37,15 @@ let
         "https://${toString config.authelia.domain}"
     }/api/authz/auth-request";
     recommendedProxySettings = false;
-    extraConfig = builtins.readFile ./auth-location.conf;
+    extraConfig =
+      builtins.readFile ./auth-location.conf
+      + lib.optionalString (!config.authelia.enable) ''
+        # tlsrouter selects the remote Authelia vhost using the upstream SNI.
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+      '';
   };
 
   # mkVhost "serviceName" { ... }
