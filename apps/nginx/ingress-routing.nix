@@ -10,21 +10,38 @@ let
     mkOption
     types
     ;
+  workers = config.nginx.ingressRouting.k3sWorkers;
+  nichihachi = "~^(nichihachi\\.net|.*\\.nichihachi\\.net)$";
+  localNames = lib.concatLists (
+    lib.mapAttrsToList (
+      name: host:
+      if name == nichihachi || name == "_" then
+        [ ]
+      else
+        [ (if host.serverName == null then name else host.serverName) ] ++ host.serverAliases
+    ) config.services.nginx.virtualHosts
+  );
+  localPattern = lib.concatMapStringsSep "|" lib.escapeRegex localNames;
 in
 {
   options = {
-    nginx.nichihachi = {
-      enable = mkEnableOption "SNI-based routing for nichihachi.net";
-      backendIp = mkOption {
-        type = types.nullOr types.str;
+    nginx.ingressRouting = {
+      enable = mkEnableOption "HTTP and TLS ingress routing";
+      k3sWorkers = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = "K3s ingress addresses for unmatched HTTP hosts and TLS names.";
+      };
+      nichihachiIp = mkOption {
+        type = types.str;
         description = "IP address to redirect nichihachi.net traffic to";
       };
     };
   };
 
-  config = mkIf config.nginx.nichihachi.enable {
+  config = mkIf config.nginx.ingressRouting.enable {
     # plain HTTP redirect
-    services.nginx.virtualHosts."~^(nichihachi\\.net|.*\\.nichihachi\\.net)$" = {
+    services.nginx.virtualHosts.${nichihachi} = {
       locations."/" = {
         return = "301 https://$host$request_uri";
       };
@@ -36,21 +53,43 @@ in
       # Listen where the front-end (sslh) expects TLS, or on :443 if none.
       listen = ":${toString config.nginx.ports.https}";
       routes = {
-        # nichihachi.net and all its subdomains -> external backend.
-        # Attrset iteration is sorted, so this key (second char '(' = 0x28)
-        # must sort BEFORE the catch-all below ('.' = 0x2E) to win.
-        "/(^nichihachi\\.net|\\.nichihachi\\.net$)/" = {
-          backend = "${config.nginx.nichihachi.backendIp}:443";
+        "/(?i)(^|\\.)nichihachi\\.net\\.?$/" = {
+          backend = "${config.nginx.ingressRouting.nichihachiIp}:443";
         };
-        # Everything else -> local nginx, which listens on the redirect port.
-        # Send HAProxy PROXY protocol so nginx can recover the real client IP
-        # (tlsrouter is a plain proxy: without this nginx/Authelia only see
-        # 127.0.0.1, breaking ip-based rules).
-        "/.*/" = {
+        # tlsrouter sorts routes by key. Both explicit patterns precede /.*/.
+        "${if workers == [ ] then "/.*/" else "/(?i)^(${localPattern})\\.?$/"}" = {
           backend = "127.0.0.1:${toString config.nginx.ports.httpsRedirect}";
           proxy = true;
         };
+      }
+      // lib.optionalAttrs (workers != [ ]) {
+        "/.*/".backend = "127.0.0.1:4445";
       };
     };
+
+    services.nginx.upstreams.k3s.servers = mkIf (workers != [ ]) (
+      lib.genAttrs (map (ip: "${ip}:80") workers) (_: { })
+    );
+    services.nginx.virtualHosts."_" = mkIf (workers != [ ]) {
+      default = true;
+      listen = builtins.filter (socket: !socket.ssl) config.services.nginx.defaultListen;
+      locations."/" = {
+        proxyPass = "http://k3s";
+        proxyWebsockets = true;
+        extraConfig = "proxy_connect_timeout 3s;";
+      };
+    };
+
+    # Keep TLS intact so the ingress chooses the certificate.
+    services.nginx.streamConfig = mkIf (workers != [ ]) ''
+      upstream k3s_tls {
+        ${lib.concatMapStringsSep "\n" (ip: "server ${ip}:443;") workers}
+      }
+      server {
+        listen 127.0.0.1:4445;
+        proxy_connect_timeout 3s;
+        proxy_pass k3s_tls;
+      }
+    '';
   };
 }

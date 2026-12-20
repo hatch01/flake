@@ -67,8 +67,12 @@
   zshConfig.enableFull = true;
   yazi.enable = true;
 
-  nginx.nichihachi.enable = true;
-  nginx.nichihachi.backendIp = "192.168.1.124";
+  nginx.ingressRouting.enable = true;
+  nginx.ingressRouting.k3sWorkers = [
+    "10.20.0.21"
+    "10.20.0.22"
+  ];
+  nginx.ingressRouting.nichihachiIp = "192.168.1.124";
 
   boot.loader.timeout = 1;
   boot.kernelPackages = pkgs.linuxPackages;
