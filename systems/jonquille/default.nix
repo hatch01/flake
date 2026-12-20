@@ -68,7 +68,10 @@
   yazi.enable = true;
 
   nginx.ingressRouting.enable = true;
-  nginx.ingressRouting.k3sWorkers = [
+  nginx.ingressRouting.k3sNodes = [
+    "10.20.0.11"
+    "10.20.0.12"
+    "10.20.0.13"
     "10.20.0.21"
     "10.20.0.22"
   ];
