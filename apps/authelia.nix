@@ -411,7 +411,7 @@ in
                   {
                     client_id = "headscale";
                     client_name = "Headscale";
-                    client_secret = "$pbkdf2-sha512$310000$DYe0qWxv1mEiA49L2IscnQ$d3PeqBhz2EkoQabGjAeUeg7ZLihCWh87kLYw/uPegR3Rdm/sdepPaS4yA1gK6RAmRqDafgu9oGcSNoicTemROg";
+                    client_secret = "$pbkdf2-sha512$310000$4T1EsplNPZyAbHdDCMBx4A$Ub9NCizUNKAXSKJ1rAHn37KBZ4PjFUXGH3.1tgGJleowWALWrD2nNy9hZlDXOK2IoN1f5Vd3wB7cXg50ko.a6Q";
                     public = false;
                     authorization_policy = "two_factor";
                     require_pkce = true;
