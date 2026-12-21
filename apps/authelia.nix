@@ -194,7 +194,9 @@ in
                   name = "internal";
                   networks = [
                     "127.0.0.1/32"
-                    "77.42.31.199" # Ip of cyclamen which host gatus
+                    # cyclamen (Gatus)
+                    "77.42.31.199"
+                    "2a01:4f9:c013:978b::1/128"
                   ];
                 }
               ];
