@@ -19,18 +19,19 @@ _select_ssh_host() {
 
 s() {
   local no_www=0
-  local no_zellij=${S_NO_ZELLIJ:-0}
+  local use_zellij=${S_ZELLIJ:-0}
 
   _s_help() {
     print -r "Usage: s [options] [server]
 
 Options:
   -w, --no-www      Connect directly as the SSH user (skip 'sudo su - www')
-  -z, --no-zellij   Disable Zellij integration (standard SSH / sudo session)
+  -z, -Z, --zellij  Enable in-memory Zellij session (100% RAM / memfd via /dev/shm)
+  --no-zellij       Force standard SSH connection (default)
   -h, --help        Show this help message
 
 Environment:
-  S_NO_ZELLIJ=1     Disable Zellij by default for all connections
+  S_ZELLIJ=1        Enable Zellij by default for all connections
 
 Arguments:
   [server]          Target server (fuzzy search via fzf if omitted or partial)"
@@ -46,13 +47,17 @@ Arguments:
         no_www=1
         shift
         ;;
-      -z|--no-zellij)
-        no_zellij=1
+      -z|-Z|--zellij)
+        use_zellij=1
         shift
         ;;
-      -wz|-zw)
+      --no-zellij)
+        use_zellij=0
+        shift
+        ;;
+      -wz|-zw|-wZ|-Zw)
         no_www=1
-        no_zellij=1
+        use_zellij=1
         shift
         ;;
       --)
@@ -75,8 +80,8 @@ Arguments:
     return 1
   fi
 
-  # Si Zellij est désactivé (flag -z ou S_NO_ZELLIJ=1)
-  if (( no_zellij )); then
+  # Si Zellij n'est pas activé (mode standard par défaut)
+  if (( ! use_zellij )); then
     if [[ $no_www -eq 1 ]]; then
       ssh "$server"
     else
@@ -88,6 +93,7 @@ Arguments:
   # ── 1. Gestion du cache local et auto-update de Zellij statique ────
   local cache_dir="$HOME/.cache/zellij-static"
   local local_bin="$cache_dir/zellij"
+  local local_zst="$cache_dir/zellij.zst"
   local stamp_file="$cache_dir/.last_update_check"
   local zellij_url="https://github.com/zellij-org/zellij/releases/latest/download/zellij-x86_64-unknown-linux-musl.tar.gz"
   mkdir -p "$cache_dir"
@@ -102,6 +108,7 @@ Arguments:
     if curl -sSL --connect-timeout 5 --max-time 60 "$zellij_url" -o "$tmp_init/zellij.tar.gz" && tar -xzf "$tmp_init/zellij.tar.gz" -C "$tmp_init" 2>/dev/null; then
       mv "$tmp_init/zellij" "$local_bin"
       chmod 755 "$local_bin"
+      zstd -19 -q -f "$local_bin" -o "$local_zst" 2>/dev/null
       touch "$stamp_file"
     else
       echo "⚠ Impossible de télécharger Zellij (hors-ligne ou GitHub indisponible)." >&2
@@ -116,61 +123,122 @@ Arguments:
         if [[ -x "$tmp_bg/zellij" ]]; then
           mv "$tmp_bg/zellij" "$local_bin"
           chmod 755 "$local_bin"
+          zstd -19 -q -f "$local_bin" -o "$local_zst" 2>/dev/null
         fi
       fi
       rm -rf "$tmp_bg"
     ) >/dev/null 2>&1 &!
+  elif [[ ! -f "$local_zst" || "$local_bin" -nt "$local_zst" ]]; then
+    zstd -19 -q -f "$local_bin" -o "$local_zst" 2>/dev/null
   fi
 
-  # ── 2. Déploiement et exécution sur le serveur distant ───────────────
+  # ── 2. Déploiement et exécution 100% en RAM (/dev/shm & memfd) ────────
   local ssh_opts=(-o ControlMaster=auto -o ControlPersist=60s -o ControlPath="/tmp/ssh-%C")
 
   if [[ -x "$local_bin" ]]; then
     local local_ver=$("$local_bin" --version 2>/dev/null)
 
-    # Arbre de décision pour trouver un répertoire inscriptible et exécutable (sans noexec)
-    # Exécution de zellij-probe.sh sur le serveur distant
-    local remote_dir
-    remote_dir=$(ssh "${ssh_opts[@]}" "$server" "bash -s" < @zellijProbe@ 2>/dev/null | grep '^DIR:' | head -n1 | cut -d: -f2-)
+    # Vérifier si zellij est déjà présent dans /dev/shm avec la bonne version
+    local check_remote="
+      shm=\"/dev/shm/.zellij-\$USER\"
+      test -x \"\$shm/zellij\" && [ \"\$(\"\$shm/zellij\" --version 2>/dev/null)\" = '$local_ver' ]
+    "
 
-    if [[ -n "$remote_dir" ]]; then
-      local remote_bin="$remote_dir/zellij"
-      local remote_sh="$remote_dir/shell"
-      local remote_cfg="$remote_dir/config.kdl"
-
-      # Vérifier si zellij est présent avec la bonne version et ses wrappers
-      if ! ssh "${ssh_opts[@]}" "$server" "test -x '$remote_bin' && [ \"\$('$remote_bin' --version 2>/dev/null)\" = '$local_ver' ] && test -x '$remote_sh' && test -f '$remote_cfg'" 2>/dev/null; then
-        echo "📤 Synchronisation de Zellij ($local_ver) vers $server:$remote_dir..."
-        cat "$local_bin" | ssh "${ssh_opts[@]}" "$server" "
-          if [ -w '$remote_dir' ]; then
-            rm -f '$remote_bin' 2>/dev/null; cat > '$remote_bin' && chmod 755 '$remote_bin' && printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh' && printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
-          else
-            cat > '/tmp/.zellij-bin-$$' && chmod 755 '/tmp/.zellij-bin-$$'
-            sudo su - www << 'SU_EOF'
-rm -f '$remote_bin' 2>/dev/null
-cp '/tmp/.zellij-bin-$$' '$remote_bin' && chmod 755 '$remote_bin'
-printf '#!/bin/sh\nexec sudo su - www\n' > '$remote_sh' && chmod 755 '$remote_sh'
-printf 'default_shell \"%s\"\n' '$remote_sh' > '$remote_cfg'
-SU_EOF
-            rm -f '/tmp/.zellij-bin-$$' 2>/dev/null
-          fi
-        "
-      fi
-
-      # Lancement de Zellij avec rattachement de session (et nettoyage du dossier à la déconnexion)
-      if [[ $no_www -eq 1 ]]; then
-        ssh "${ssh_opts[@]}" -t "$server" "trap \"rm -rf '$remote_dir' 2>/dev/null || echo 'rm -rf \\\"$remote_dir\\\"' | sudo su - www 2>/dev/null\" EXIT; '$remote_bin' attach -c main || \$SHELL -l"
+    if ! ssh "${ssh_opts[@]}" "$server" "$check_remote" 2>/dev/null; then
+      echo "📤 Synchronisation de Zellij ($local_ver) en RAM (zstd) vers $server:/dev/shm..."
+      local send_cmd
+      if [[ -f "$local_zst" ]]; then
+        send_cmd="cat '$local_zst'"
       else
-        ssh "${ssh_opts[@]}" -t "$server" "trap \"rm -rf '$remote_dir' 2>/dev/null || echo 'rm -rf \\\"$remote_dir\\\"' | sudo su - www 2>/dev/null\" EXIT; '$remote_bin' --config '$remote_cfg' attach -c main-www || sudo su - www"
+        send_cmd="zstd -1 -c '$local_bin'"
       fi
-      local ret=$?
 
-      # Secondary cleanup in case the remote trap failed (e.g. SIGKILL)
-      ssh "${ssh_opts[@]}" -o ConnectTimeout=1 -o BatchMode=yes "$server" "rm -rf '$remote_dir' 2>/dev/null || echo 'rm -rf \"$remote_dir\"' | sudo su - www 2>/dev/null" 2>/dev/null
-      return $ret
-    else
-      echo "⚠ Aucun répertoire exécutable trouvé (noexec). Connexion standard..." >&2
+      eval "$send_cmd" | ssh "${ssh_opts[@]}" "$server" "python3 -c '
+import ctypes, os, sys
+
+shm = \"/dev/shm/.zellij-\" + os.environ[\"USER\"]
+for d in [\"tmp\", \"config_dir\", \"cache\", \"data\", \"runtime\", \"socket\"]:
+    os.makedirs(os.path.join(shm, d), mode=0o700, exist_ok=True)
+dest = os.path.join(shm, \"zellij\")
+
+zstd = ctypes.CDLL(\"libzstd.so.1\")
+zstd.ZSTD_decompress.restype = ctypes.c_size_t
+zstd.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
+zstd.ZSTD_isError.restype = ctypes.c_uint
+zstd.ZSTD_isError.argtypes = [ctypes.c_size_t]
+zstd.ZSTD_getFrameContentSize.restype = ctypes.c_ulonglong
+zstd.ZSTD_getFrameContentSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+
+comp_data = sys.stdin.buffer.read()
+orig_size = zstd.ZSTD_getFrameContentSize(comp_data, len(comp_data))
+out_buf = ctypes.create_string_buffer(orig_size)
+ret = zstd.ZSTD_decompress(out_buf, orig_size, comp_data, len(comp_data))
+if zstd.ZSTD_isError(ret):
+    sys.exit(1)
+
+with open(dest, \"wb\") as f:
+    f.write(out_buf.raw[:ret])
+os.chmod(dest, 0o755)
+'"
     fi
+
+    # Préparation des scripts et configuration en RAM
+    ssh "${ssh_opts[@]}" "$server" "
+      shm=\"/dev/shm/.zellij-\$USER\"
+      mkdir -p \"\$shm\"/{tmp,config_dir,cache,data,runtime,socket}
+      printf '#!/bin/sh\nexec sudo su - www\n' > \"\$shm/shell\" && chmod 755 \"\$shm/shell\"
+      printf 'default_shell \"%s/shell\"\n' \"\$shm\" > \"\$shm/config.kdl\"
+    "
+
+    # Lancement de Zellij avec variables d'environnement redirigées en RAM
+    local session_name="main"
+    local config_flag=""
+    if [[ $no_www -eq 0 ]]; then
+      session_name="main-www"
+      config_flag="--config \$shm/config.kdl"
+    fi
+
+    ssh "${ssh_opts[@]}" -t "$server" "
+      shm=\"/dev/shm/.zellij-\$USER\"
+      export TMPDIR=\"\$shm/tmp\"
+      export XDG_CONFIG_HOME=\"\$shm/config_dir\"
+      export XDG_CACHE_HOME=\"\$shm/cache\"
+      export XDG_DATA_HOME=\"\$shm/data\"
+      export XDG_RUNTIME_DIR=\"\$shm/runtime\"
+      export ZELLIJ_SOCKET_DIR=\"\$shm/socket\"
+      export ZELLIJ_CONFIG_DIR=\"\$shm/config_dir\"
+
+      trap '
+        if ! pgrep -u \"\$USER\" -x zellij >/dev/null 2>&1; then
+          rm -rf \"\$shm\" 2>/dev/null
+        fi
+      ' EXIT
+
+      python3 -c '
+import os, sys
+shm = sys.argv[1]
+fd = os.memfd_create(\"zellij\", 0)
+with open(os.path.join(shm, \"zellij\"), \"rb\") as f:
+    while True:
+        c = f.read(1048576)
+        if not c: break
+        os.write(fd, c)
+os.fchmod(fd, 0o755)
+os.execv(f\"/proc/self/fd/{fd}\", [\"zellij\"] + sys.argv[2:])
+' \"\$shm\" $config_flag attach -c '$session_name' || {
+        if [[ $no_www -eq 1 ]]; then \$SHELL -l; else sudo su - www; fi
+      }
+    "
+    local ret=$?
+
+    # Nettoyage secondaire si plus aucune session active
+    ssh "${ssh_opts[@]}" -o ConnectTimeout=1 -o BatchMode=yes "$server" "
+      if ! pgrep -u \"\$USER\" -x zellij >/dev/null 2>&1; then
+        rm -rf \"/dev/shm/.zellij-\$USER\" 2>/dev/null
+      fi
+    " 2>/dev/null
+
+    return $ret
   fi
 
   # Repli sur le shell standard si aucun binaire Zellij n'a pu être obtenu ou déployé
