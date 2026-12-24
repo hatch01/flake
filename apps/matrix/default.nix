@@ -23,6 +23,7 @@ in
   ]
   ++ lib.optionals (!stable) [
     ./signal.nix
+    ./signal-cli.nix
     ./discord.nix
     ./whatsapp.nix
     ./instagram.nix
@@ -60,6 +61,7 @@ in
     else
       mkIf config.matrix.enable {
         matrix.signal.enable = true;
+        matrix.signalCli.enable = true;
         matrix.whatsapp.enable = true;
         matrix.discord.enable = true;
         matrix.mas.enable = true;
