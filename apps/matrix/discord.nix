@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   base_domain_name,
   ...
 }:
@@ -22,6 +23,16 @@ in
     ];
 
     services.mautrix-discord = {
+      package = pkgs.mautrix-discord.overrideAttrs (final: _: {
+        version = "0.7.8";
+        src = pkgs.fetchFromGitHub {
+          owner = "mautrix";
+          repo = "discord";
+          rev = "v${final.version}";
+          hash = "sha256-Lh0nqTLLidQanael88vyI7qUTSzkiYvBOgecl7dwuwY=";
+        };
+        vendorHash = "sha256-X8+1BEKwIKd24MFOlWSdh4ce6MF0CY1AA7LMkWdYzu0=";
+      });
       enable = true;
       registerToSynapse = true;
       environmentFiles = [ config.age.secrets.matrix_shared_secret.path ];
