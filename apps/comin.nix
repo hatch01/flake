@@ -99,6 +99,7 @@ in
   config = mkIf config.comin.enable {
     services.comin = {
       enable = true;
+      package = inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.default;
       remotes = [
         {
           name = "origin";
