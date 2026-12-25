@@ -278,11 +278,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798047849,
-        "narHash": "sha256-2i31FPtlkkKcV4AMkHLDzn9FttfS43mB614vQ1CWMcY=",
-        "rev": "ed41c13dd52700787c21d860c1a916e142d2bd44",
+        "lastModified": 1798081427,
+        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
+        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/home-manager/archive/ed41c13dd52700787c21d860c1a916e142d2bd44.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/github_mirror/home-manager/archive/46141248e1f027240150fe3c140c25ec66523efa.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -509,11 +509,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1797808816,
-        "narHash": "sha256-hL41OQEJxwo47WftNKSPe9tGAETApZjEpOBx6hmd4SQ=",
-        "rev": "77baddee9d6ede58e0af914cb8c7261b509a1521",
+        "lastModified": 1797992934,
+        "narHash": "sha256-W5VH6Hw5U1j4eujT43f6CP7dFPp0zMYDwJpZTIinkrw=",
+        "rev": "f57de953f6df72dfb7dc81839e981d2f824c593c",
         "type": "tarball",
-        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/77baddee9d6ede58e0af914cb8c7261b509a1521.tar.gz"
+        "url": "https://forge.onyx.ovh/api/v1/repos/eymeric/nixpkgs-patched/archive/f57de953f6df72dfb7dc81839e981d2f824c593c.tar.gz"
       },
       "original": {
         "type": "tarball",
